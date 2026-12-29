@@ -1,0 +1,6 @@
+asset,property,address,type,unit
+ST02.GUN_A,temperature,PLC01.DB10.DBD0,float,°C
+ST02.GUN_B,temperature,PLC01.DB10.DBD4,float,°C
+ST02,cycle_time,PLC01.DB10.DBD8,float,s
+ST02,part_count,PLC01.DB10.DBD12,int,pcs
+ST02,running,PLC01.DB10.DBX16.0,bool,-

@@ -1,4 +1,34 @@
-# OrangeBee Edge 0.1.0 · 橙蜂点表校验台
+# OrangeBee Industrial AI OS · OrangeBee Edge
+
+Rust 0.2 adds a native CLI to the 0.1 browser prototype. Validate one file or compare two revisions for added, removed and remapped sensor inputs. No third-party crates. The browser tool still runs independently and includes reviewed JSON export.
+
+## Rust 0.2 快速开始
+
+在项目根目录运行以下命令。Windows 解压版也可以直接把单个点表拖到 orangebee-edge.exe 上。在命令行比较时，旧版在前、新版在后。
+
+```sh
+cargo test --offline
+cargo build --release --offline
+cargo run --release -- --demo
+cargo run --release -- before.txt after.txt
+cargo run --release -- --bench
+```
+
+示例采用 UTF-8 的 CSV 文本。example.txt 故意保留三条提示。before.txt 和 after.txt 单独检查都能通过，对比时会指出两处换址。程序只读，不会修改点表。退出码 0 为通过，1 为校验失败，2 为输入或读取错误，3 为待复核变更。交互式终端下程序会等待回车，脚本可重定向标准输入或输出。
+
+Rust 与浏览器版是两个独立入口。Rust 版提供比对，优先报告设备与属性格式错误，最多显示 30 条提示，接受 LF 或 CRLF。网页可勾选复核并导出 JSON。两者都不能替代现场确认。
+
+## Performance / 本机基准
+
+Windows x86_64，rustc 1.101.0，release 单线程。各组 30 次预热，300 次内存校验，时间含结果释放，不含生成数据、读盘或设备 I/O。Windows 进程峰值工作集观测约 5.34 MiB，二进制约 327 KiB。这些数字来自一次本机基准，无法代表目标工控机。运行 --bench 可复测。
+
+|合成点数|P50 μs|P95 μs|P99 μs|
+|---:|---:|---:|---:|
+|5|1.30|1.30|1.40|
+|1000|183.00|202.50|265.10|
+|5000|925.50|1132.10|1336.50|
+
+## Browser 0.1
 
 An offline, dependency-free workbench for checking one-to-one industrial signal mappings before human review. Open index.html locally. Run `node --test edge.test.js` with Node 22+ to reproduce the synthetic welding-cell example. No network access, no model inference, no PLC connection. Licensed under [Apache-2.0](LICENSE).
 
