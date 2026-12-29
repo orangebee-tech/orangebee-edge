@@ -1,0 +1,5 @@
+standalone.html
+node_modules/
+.env*
+*.csv
+private/

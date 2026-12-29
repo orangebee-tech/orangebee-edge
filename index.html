@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>OrangeBee Edge · 点表校验台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#102b42;font:16px/1.7 "Microsoft YaHei",sans-serif}main,header div{max-width:1130px;margin:auto;padding:0 28px}header{background:#0d2437;color:white;padding:17px 0}b{color:#ff963e}header span{float:right;color:#c7d9e7;font-size:14px}h1{font-size:34px;letter-spacing:1px;margin:30px 0 0}p{margin:6px 0 18px;color:#486077}section{background:white;padding:24px;border:1px solid #d9e2ec;border-radius:10px}article{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:20px}h2{font-size:19px;margin:0 0 14px}textarea{width:100%;border:1px solid #bfd0e0;border-radius:5px;white-space:pre;resize:vertical;background:#f9fbfd;color:#0a3049;font:14px/2 Consolas,monospace;padding:12px;margin:14px 0 4px;height:240px}button{font:inherit;border-radius:5px;cursor:pointer;background:#ebf1f6;border:0;color:#11314c;padding:7px 13px;margin:3px 6px 3px 0}button:hover{background:#ffe3c7}#save{display:block;margin-top:20px;width:100%;background:#ff8526;color:#112839;font-weight:bold}#save:disabled{background:#e3e8ed;color:#687888;cursor:default}#info{font-size:20px;font-weight:bold;color:#a6410a}#log{padding:0;list-style:none;max-height:219px;overflow:auto}li{border-bottom:1px solid #e2e7ec;padding:8px 0;font-size:14px}label,small,details{font-size:14px}summary{cursor:pointer}details{margin:18px 0}input{accent-color:#dc6314}footer{padding:20px 0;color:#526b7e;font-size:13px}@media(max-width:800px){article{display:block}section{margin-top:12px;padding:15px}main,header div{padding:0 15px}h1{font-size:26px}header span{font-size:12px}}
+</style>
+<header><div><b>OrangeBee</b> Edge &nbsp; / &nbsp; 0.1 <span>离线运行 · 只读</span></div></header>
+<main><h1>点表校验台</h1><p>焊装工位 ST02 · 对照设备、属性和采集地址，找出容易被实时曲线掩盖的映射错误。</p>
+<article><section><h2>01　核对点表</h2>
+<button id="bad">载入冲突样例</button><button id="good">载入修正样例</button>
+<textarea id="csv" aria-label="CSV 点表" spellcheck="false" wrap="off"></textarea>
+<small>可直接粘贴脱敏 CSV。第一行是表头，修改内容后自动重新校验。</small>
+<details><summary>查看字段和单位要求</summary>按设备编号、属性、源地址、类型、单位排列。源地址应包含控制器编号。每个源地址和每个设备属性均须唯一，编号和地址忽略大小写。<br>temperature　float　°C<br>cycle_time　float　s<br>part_count　int　pcs<br>running　bool　-<br>最多 5000 行，只支持无引号、无内嵌逗号的字段。</details></section>
+<section><h2>02　复核并导出</h2><div id="info" role="status"></div><ul id="log"></ul>
+<label><input type="checkbox" id="review"> 我已核对源地址、设备归属和单位。</label><button disabled id="save">导出只读配置 JSON</button>
+<small>通过仅代表符合模板。现场使用前仍需逐点验证物理对应关系。</small></section></article>
+<footer>橙蜂科技　/　合成示例，仅演示配置复核。页面不上传内容，不连接 PLC，也不调用外部 AI 服务。</footer></main>
+<script src="edge.js"></script><script>
+const el = id=>document.getElementById(id), csv=el('csv'), review=el('review'), save=el('save');
+let reviewedText=null;
+function validate(){
+  const {rows,errors}=OrangeBee.check(csv.value);
+  review.checked=false;review.disabled=!!errors.length;reviewedText=null;save.disabled=true;
+  el('info').textContent=rows.length+' 个点位 · '+(errors.length?errors.length+' 条提示':'校验通过');
+  el('info').style.color=errors.length?'#a6410a':'#057258';
+  el('log').replaceChildren();
+  for(const e of errors.slice(0,100)){
+    const li=document.createElement('li');li.textContent='第 '+e.line+' 行　'+e.message;el('log').append(li);
+  }
+  if(errors.length>100)el('log').append('仅显示前 100 条提示');
+  if(!errors.length)el('log').textContent='未发现源地址冲突、设备属性重复或模板不匹配。请对照原始点表复核。';
+}
+for(const id of ['good','bad'])el(id).onclick=()=>{csv.value=OrangeBee[id];validate()};
+csv.oninput=validate;review.onchange=()=>{reviewedText=review.checked?csv.value:null;save.disabled=!review.checked};
+save.onclick=()=>{
+  if(reviewedText!==csv.value || !review.checked)return validate();
+  const data=OrangeBee.manifest(csv.value,true);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='orangebee-points.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+el('bad').click();
+</script></html>

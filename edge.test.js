@@ -1,0 +1,28 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {good,bad,check,manifest}=require('./edge');
+const errors=s=>check(s).errors;
+test('valid fixture',()=>assert.deepEqual(errors(good),[]));
+test('both address conflicts and wrong unit',()=>assert.deepEqual(errors(bad).map(e=>e.line),[2,3,4]));
+test('BOM and CRLF',()=>assert.equal(errors('\uFEFF'+good.replaceAll('\n','\r\n')).length,0));
+test('case insensitive addresses',()=>assert.equal(errors(good.replace('PLC01.DB10.DBD4','plc01.db10.dbd0')).length,2));
+test('duplicate asset property',()=>assert.equal(errors(good.replace('GUN_B','GUN_A')).length,2));
+test('type mismatch',()=>assert.match(errors(good.replace('int','float'))[0].message,/类型/));
+test('unknown or inherited property',()=>assert.match(errors(good.replace('temperature','constructor'))[0].message,/属性/));
+test('malformed or empty input',()=>{for (const s of ['',good.split('\n')[0],good.replace('asset','id'),good.replace('GUN_A','GUN,A'),good.replace('bool','')]) assert.ok(errors(s).length)});
+test('rejects formula-like source',()=>assert.ok(errors(good.replace('PLC01','=A5')).length));
+test('limit',()=>assert.ok(errors('A'.repeat(500001)).length));
+test('review required and cannot bypass errors',()=>{assert.throws(()=>manifest(good,false));assert.throws(()=>manifest(bad,true))});
+test('read-only export',()=>{const m=manifest(good,true);assert.equal(m.mode,'read-only');assert.equal(m.points.length,5)});
+test('two physically swapped addresses cannot be detected',()=>assert.equal(errors(good.replace('DBD0','TMP').replace('DBD4','DBD0').replace('TMP','DBD4')).length,0));
+test('UI requires a fresh review after editing',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const nodes={};
+ const document={getElementById:id=>nodes[id]??={style:{},click(){this.onclick()},replaceChildren(){},append(){}},createElement:()=>({})};
+ const html=fs.readFileSync(__dirname+'/index.html','utf8');
+ vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],{document,OrangeBee:require('./edge')});
+ assert.equal(nodes.review.disabled,true);
+ nodes.good.click();assert.equal(nodes.review.disabled,false);
+ nodes.review.checked=true;nodes.review.onchange();assert.equal(nodes.save.disabled,false);
+ nodes.csv.value+='\n';nodes.csv.oninput();assert.equal(nodes.save.disabled,true);assert.equal(nodes.review.checked,false);
+});
