@@ -1,5 +1,39 @@
 # OrangeBee Industrial AI OS · OrangeBee Edge
 
+## Industrial AI OS 0.8 · 边云同步
+
+在「实时监控 → 边云同步」查看 Edge 顺序归档、压缩、离线积压和接收端确认。Windows 本机联调版用 `Start-EdgeCloud.cmd` 启动两个 Rust 进程，在回环地址运行独立接收服务。已确认数据在 Edge 默认保留 24 小时，未确认块保留并按序补传。[配置、构建与复测步骤](live/EDGE-CLOUD.md)
+
+## Industrial AI OS 0.7 · 模块导航与装配设计
+
+01 设备接入、02 实时监控、03 报警管理、04 数字孪生采用模块内二级标签。从 04 数字孪生进入三维装配设计。支持 15 种标准件、离线 Qwen3 对话生成参数化组合件、拖动吸附、父子联动和只读测点绑定。项目可导出为 JSON。
+
+[使用指南](live/README.md) 介绍 01 设备接入与协议生成、02 实时监控、03 报警管理、04 三维数字孪生。先在本机启动 12 台模拟设备，再用协议工坊生成第 13 台拧紧控制器的只读驱动。样本与故障测试均使用本机服务。
+
+## 多设备快速接入
+
+[运行与验证指南](live/README.md) 包含 Windows 启动方式、点表、断线与坏值测试、模型和源码构建说明。内置 12 种模板，支持现场清单校验与导出。Rust 可同时只读采集 Modbus TCP 和 HTTP JSON 设备。离线 Qwen3 识别问题，Rust 从采集帧计算结果。实机与 MES 尚未联调。
+
+## 工程工作空间 · 独立离线版
+
+构建后打开 target/OrangeBee-Edge.html。可从中文任务建立工程草稿，预览点表变更，复核后导出。详见 [工作空间使用与模型接入](console/WORKSPACE.md)。默认使用 Rust 本地意图分类和确定性校验，可选开发网关与设备采集隔离。旧版 index.html 和 standalone.html 仍保留。
+
+## 设备接入工作台 · 第一阶段设计原型
+
+设计见 [console/DESIGN.md](console/DESIGN.md)，下游接口提案见 [console/contract.json](console/contract.json)。本次在离线浏览器中运行 Rust/WASM，复用命令行校验代码。内置 ST02 合成数据，可在采集监测页模拟断线、暂停、坏值，或导入脱敏点表做版本比对。不会改变真实设备。
+
+从仓库根目录执行以下命令，需预先安装 Rust、wasm32-unknown-unknown 标准库和 Node.js 22+。无第三方包。已验证工具链为 Rust 1.101.0 与 Node.js 24.24.0。
+
+```sh
+rustup target add wasm32-unknown-unknown
+node console/build.cjs
+node --test edge.test.js console/bridge.test.cjs console/workspace.test.cjs
+cargo test --offline
+node console/bench.cjs
+```
+
+双击 target/OrangeBee-Edge.html。先查看使用指南，再试“暂停数据”和“双枪换址”。浏览器版工作台不需要服务器。旧版独立校验页与下方 Rust 0.2 CLI 也可继续使用。命令行比对两份表，新增工作台才提供首次建表开关、人工复核和本地导出。两者共用 mapping.rs。
+
 Rust 0.2 adds a native CLI to the 0.1 browser prototype. Validate one file or compare two revisions for added, removed and remapped sensor inputs. No third-party crates. The browser tool still runs independently and includes reviewed JSON export.
 
 ## Rust 0.2 快速开始
