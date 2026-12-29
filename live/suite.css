@@ -1,0 +1,95 @@
+#apps5{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#apps5 b{font:14px var(--mono);color:#7c8079}
+#apps5 .active b{color:var(--action)}
+#apps5 button{font-size:15px;min-height:43px}
+.logo b{font-size:16px}
+.suite{padding:0 2px 15px!important}
+.suite .worktitle{margin:2px 0 16px}
+.suite .worktitle>small{font-size:13px}
+#plantLost{padding:14px;background:#f9e5da;color:#843728}
+#plantLost:not([hidden])~.suite{display:none}
+.sheet{min-width:0;background:white;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.sheet>.row{min-height:55px;border-bottom:1px solid var(--rule);padding:8px 16px;flex-wrap:wrap}
+.sheet>.row h2{margin-right:auto}
+.sheet .scroll{max-height:62vh}
+.sheet .scroll :is(th,td){font-size:13px;padding:10px 11px}
+.sheet .scroll td{white-space:nowrap}
+.pair5,.forgeGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,32%,510px);gap:16px;align-items:start}
+.forgeGrid{grid-template-columns:minmax(370px,.93fr) minmax(0,1.25fr)}
+#defPane,#wireReport,.body5{padding:14px 18px}
+#defPane label,#rule5 label,#binds label{font-size:13px;display:grid;gap:5px;min-width:0;margin:7px 0}
+#defPane :is(input,select,textarea),#rule5 :is(input,select),#binds select{font:14px/1.65 var(--mono);padding:7px 9px;width:100%}
+#defPane textarea{resize:vertical;white-space:pre;overflow:auto}
+#defPane small,#wireReport small,#wireActions small{display:block;font-size:12px;line-height:1.7;margin:6px 0}
+.fLine{display:grid;gap:12px;grid-template-columns:1.55fr 1fr}
+#generateWire{width:100%;margin:18px 0 3px}
+#wireReport h3,.body5 h3{margin:6px 0 11px;font-size:16px}
+#wireReport p,#alarmDetail p{margin-block:10px}
+#wireStatus{color:var(--ink);font-size:14px}
+#wireReport .scroll{margin:9px 0 15px}
+#wireReport .scroll :is(td,th){padding:5px 9px}
+#wireReport .scroll button{min-height:22px}
+.bytes5{display:flex;gap:3px;flex-wrap:wrap}
+.bytes5 div{text-align:center;background:#efeee9;min-width:42px;padding:0 6px 4px;font:16px var(--mono)}
+.bytes5 .byte0{background:#f9decb}
+.bytes5 .byte1{background:#dce7ed}
+.bytes5 .byte2{background:#dae8dd}
+.repair5{color:#854120;background:#fff2e3;padding:9px 12px;font-size:14px}
+#wireActions{padding:0 18px 10px}
+#wireActions .actions{margin-bottom:10px}
+#wireActions input{flex:1}
+.metrics5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;padding:17px 0;border:1px solid var(--line);margin-bottom:16px}
+.metrics5>div{padding:0 23px;border-left:1px solid var(--rule)}
+.metrics5>div:first-child{border:none}
+.metrics5 b{display:block;font:600 27px var(--mono);margin-top:5px}
+.suite select{font-size:13px;padding:6px 8px;max-width:100%}
+.suite .actions{flex-wrap:wrap}
+.mini5{width:41px;display:inline-flex;flex-shrink:0}
+#devices5 td{padding-block:5px}
+#devices5 button,#alarmRows button{text-align:left;white-space:normal;min-height:34px}
+#devices5 td:nth-child(4){font:14px var(--mono)}
+.sel5{background:#fcf1e6;box-shadow:inset 3px 0 var(--orange)}
+#trace5{padding:9px 0;min-height:114px;color:var(--muted);font-size:14px}
+#trace5 svg{display:block;width:100%}
+#traceVal{font:600 19px var(--mono);color:var(--trace)}
+.body5 .scroll{max-height:34vh}
+.body5 .scroll :is(td,th),#alarmDetail :is(td,th){padding:7px}
+.hint5{font-size:13px;color:#545951;background:#f5f5f1;margin:14px 0;padding:12px 14px;line-height:1.75;overflow-wrap:anywhere}
+.detail5 button{font-size:13px;min-height:33px;padding:6px 10px}
+#alarmNote{width:100%;margin:14px 0}
+#alarmRows,#devices5{min-height:310px}
+#alarmDetail{overflow:auto;overflow-wrap:anywhere}
+#alarmRows .q3,.metrics5 .q3,#ruleIssue{color:#ac3d26}
+#batchList{max-height:55vh}
+#yard{height:clamp(420px,60vh,760px);position:relative;background:radial-gradient(ellipse at center,#435354,#213133 80%);overflow:hidden}
+#model,#tags{position:absolute;inset:0;touch-action:none}
+#model canvas{display:block;cursor:grab}
+#model.simple5{display:flex;align-items:center;justify-content:space-evenly}
+.simple5 svg{width:27%}
+#tags{pointer-events:none}
+#tags button{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);background:#162324ed;border:1px solid #748381;color:white;display:grid;gap:0;padding:5px 13px;font-size:12px}
+#tags button:after{content:'';position:absolute;top:100%;left:50%;height:var(--stem);width:1px;background:#e1e4da}
+#tags button small{font-size:12px;color:#dae1df}
+#tags button.fault{background:#922f1b}
+#tags button.warning{background:#935516}
+#tags button.selected5{border-color:#f8a465}
+#sceneControls{position:absolute;top:13px;left:14px;display:flex;gap:5px}
+#sceneControls button{background:#1c2c2de8;color:white;border:1px solid #80908c;font-size:12px;padding:3px 11px;min-height:30px}
+#sceneControls button.chosen{background:#f8f8f0;color:#27312b}
+#sceneTip{position:absolute;bottom:9px;left:13px;font-size:12px;color:#f0f3f0;pointer-events:none;text-shadow:0 1px 3px black}
+#stationBar{display:grid;grid-template-columns:repeat(3,1fr)}
+#stationBar button{display:grid;justify-content:start;text-align:left;gap:2px;white-space:normal;border:0;border-right:1px solid var(--line);padding:13px 15px;min-width:0;overflow-wrap:anywhere}
+#stationBar .selected5{box-shadow:inset 0 3px var(--action);background:var(--selection)}
+#stationBar b:before{content:"";display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:100%;background:#9a9f99}
+#stationBar .run b:before{background:#327147}
+#stationBar .fault b:before{background:#c13724}
+#stationBar .warning b:before{background:#d17b1e}
+.play5{display:flex;gap:14px;padding:12px 16px;align-items:center;border-top:1px solid var(--line)}
+.play5 input{flex:1;padding:0;accent-color:var(--action)}
+.play5 strong{font:14px var(--mono)}
+@media(max-width:1120px){.pair5{grid-template-columns:minmax(0,1fr) 315px}.pair5,.forgeGrid{gap:9px}.body5{padding:12px}.mini5{display:none}#devices5 :is(td,th):nth-child(3){display:none}}
+@media(max-width:920px){#apps5{display:flex;border:none;margin:0;padding:0;min-width:0!important}#apps5 button{font-size:13px;padding:0 9px}#apps5 b{display:none}.rail nav{flex-shrink:0}.pair5,.forgeGrid{grid-template-columns:minmax(0,1fr)}.metrics5>div{padding:0 11px}.metrics5 b{font-size:21px}#devices5,#alarmRows{min-height:0}.detail5 .scroll{max-height:none}#trace5 svg{max-height:180px}}
+@media(max-width:600px){.metrics5{grid-template-columns:repeat(2,1fr);gap:10px}.suite .worktitle>small{display:none}.suite .worktitle{flex-wrap:wrap;margin:3px 0 10px}.sheet .scroll :is(th,td){font-size:12px;padding:7px 6px}#yard{height:380px}#stationBar button{padding:10px 7px;font-size:12px}#stationBar small{font-size:11px}.logo b{font-size:12px}.fLine{grid-template-columns:1.3fr 1fr}#defPane,#wireReport{padding:10px}#defPane textarea{font-size:12px}.play5{gap:7px;padding:9px}.play5 strong{font-size:12px}#tags button{padding:4px 9px}}
+
+footer>div>span:last-child{display:none}
+#wireReport .scroll td{font-size:12px}

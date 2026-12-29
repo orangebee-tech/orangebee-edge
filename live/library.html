@@ -1,0 +1,43 @@
+<section id="library" hidden>
+ <div class="libwrap">
+  <div class="chooser">
+   <div class="worktitle"><h1 id="libTitle">快速接入</h1><span id="libCount"></span><div class="actions"><button id="fleetBtn">采集中的设备</button><button id="fieldBtn">现场配置</button></div></div>
+   <div class="findDevice">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+    <input type="search" id="searchDevices" aria-label="搜索设备" placeholder="输入设备或任务，例如「接入一台变频器，读取电机转速」" maxlength="150">
+    <select id="chooseDriver" aria-label="筛选协议"><option value="">全部协议</option><option>Modbus TCP</option><option>HTTP JSON</option><option>TCP 定长帧</option></select>
+   </div>
+   <div id="groups"></div>
+   <div id="tiles" aria-label="设备列表"></div>
+   <p id="catalogNote"></p>
+  </div>
+  <aside id="chosen">
+   <div class="row pickhead"><h2>接入预览</h2><small id="driverTag"></small></div>
+   <div id="devicePicture"></div>
+   <div id="pickText"></div>
+   <div class="pickfoot">
+    <button class="primary" disabled id="startChoice">核对并启动</button>
+    <button id="makeField">以此模板生成现场配置</button>
+    <small id="pickNote"></small>
+   </div>
+  </aside>
+ </div>
+</section>
+<dialog id="profileEditor" class="wide">
+ <div class="row"><h2>生成现场配置</h2><button data-close>关闭</button></div>
+ <p>仅校验与导出，不会连接设备。示例点表须按设备手册核对。多台设备可逐台加入同一文件。</p>
+ <div id="profileFields">
+  <label>设备名称<input id="assetName" maxlength="48"></label>
+  <label>IPv4 和端口<input id="assetAddr" placeholder="例如 192.168.1.10:502"></label>
+  <label>周期（ms）<input type="number" min="500" max="60000" id="assetPeriod"></label>
+  <label id="assetUnit">站号<input type="number" min="0" max="255" id="assetStation"></label>
+  <label id="assetUrl">GET 路径<input id="assetPath"></label>
+ </div>
+ <div class="row"><h3 id="mapLabel"></h3><button id="resetFields" class="link">还原模板</button></div>
+ <div id="pointForm" class="scroll"></div>
+ <div class="row"><button id="morePoint">＋ 添加测点</button><button id="keepDraft">校验并加入清单</button></div>
+ <div id="draftList"></div>
+ <p id="editError" role="alert"></p>
+ <div class="actions"><button id="loadFleet">导入已有配置</button><input type="file" hidden id="fleetFile" accept=".json"><button id="saveFleet" class="primary">导出配置</button></div>
+ <small>下载后，将 JSON 文件拖到离线包中的 Open-Devices.cmd。打开现场工作台后，仍需逐台确认才开始读取。</small>
+</dialog>

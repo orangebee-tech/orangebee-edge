@@ -1,0 +1,37 @@
+<section id="live" hidden>
+<div class="livebench">
+<div class="desk">
+ <div class="worktitle"><h1 id="devName">设备联调</h1><span id="devState">读取配置中</span><div class="actions"><button id="backLib">切换设备</button><button id="devProfile">读取范围</button><button disabled id="devStart" class="primary">核对并启动</button></div></div>
+ <div id="devError" hidden role="alert"></div>
+ <div class="instrument">
+  <div class="rackline"><div id="peerArt"></div><div><b id="devAddress"></b><small id="devRegs"></small></div><div class="pipe"><span id="pipeDriver">Modbus TCP</span></div><svg viewBox="0 0 160 120"><use href="#edgeBox"/></svg><div><b>OrangeBee Edge</b><small id="devSpeed">Rust 只读采集</small></div></div>
+  <div class="devstats"><div>有效点位<b id="devGood">—</b></div><div>最近响应耗时<b id="devDelay">—</b></div><div>采集次数<b id="devNumber">0</b></div><div>最近一次采集<b id="devTime">—</b></div></div>
+ </div>
+ <div class="instrument" id="signalPanel">
+  <div class="row devbar"><h2 id="devSignal">测点趋势</h2><span id="devRead"></span><small id="devSpan">仅显示有效读数</small></div>
+  <svg id="devPlot" role="img" aria-label="所选测点趋势"></svg>
+  <div class="scroll" id="devTable"></div>
+ </div>
+ <div class="instrument devlog">
+  <div class="row devbar"><h2>通道事件</h2><div id="faults" hidden><button data-test="disconnect">测试断线</button><button data-test="invalid">测试坏值</button><button data-test="restore">恢复测试台</button></div></div>
+  <div id="devEvents"></div>
+ </div>
+</div>
+<aside id="localAI">
+ <div class="row cophead"><i data-i="assistant"></i><h2>工程助手</h2><small id="engineKind">仅本机</small></div>
+ <div id="devContext"></div>
+ <div id="liveReply" aria-live="polite"></div>
+ <div class="askfoot">
+ <div class="prompts"><button id="readTask">生成接入步骤</button><button id="explainTask">解释读数</button><button id="faultTask">诊断故障</button></div>
+ <form id="localAsk"><textarea id="liveQuestion" maxlength="360" rows="3" aria-label="本机联调任务" placeholder="向本机模型提问…"></textarea><div class="row"><small id="offlineTag">离线推理 · 只读</small><button class="primary" id="infer">发送</button></div></form>
+ <p id="privacy">本机模型识别查询，读数由 Rust 核对。</p>
+ </div>
+</aside>
+</div>
+</section>
+<dialog class="wide" id="liveConfirm">
+<div class="row"><h2>确认只读范围</h2><button data-close>关闭</button></div>
+<p id="peerName"></p><p id="rangeText"></p><div id="checkTable" class="scroll"></div>
+<p>请核对点表和读取范围。采集独立于页面和模型运行，关闭浏览器不会停止。停止采集后，历史记录保留至服务退出。</p>
+<button id="approveStart" class="primary">确认并开始采集</button></dialog>
+<dialog id="liveExit"><h2>退出本机服务</h2><p>将停止所有设备的采集和本机推理。关闭前请先保存需要的工程草稿。</p><div class="actions"><button data-close>取消</button><button class="primary" id="endLive">停止并退出</button></div></dialog>

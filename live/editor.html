@@ -1,0 +1,50 @@
+<section id="assembly" hidden>
+<div class="aBar">
+ <h1>装配设计</h1><small id="autosave6">本地项目</small>
+ <div class="actions"><button id="undo6" title="撤销 Ctrl+Z">↶ 撤销</button><button id="redo6" title="重做 Ctrl+Y">↷ 重做</button><button id="sample6">示例</button><button id="new6">新建</button><button id="open6">导入</button><input hidden type="file" accept=".json" id="file6"><button id="out6">导出项目</button><button class="primary" id="run6">运行预览</button></div>
+</div>
+<div class="aGrid">
+ <aside class="shelf6">
+  <div id="tabs6"><button id="standard6">标准件</button><button id="mine6">自定义</button><button id="tree6">结构树</button></div>
+  <input id="search6" type="search" placeholder="搜索零件" aria-label="搜索零件">
+  <div id="parts6"></div>
+  <p id="help6">单击添加，或拖到画布和已有零件上。</p>
+ </aside>
+ <div class="main6">
+  <div id="space6">
+   <div id="tools6"><button id="iso6">轴测</button><button id="top6">俯视</button><button id="fit6">全景</button><button id="focus6">聚焦</button><button id="minus6">−</button><button id="plus6">＋</button></div>
+   <div id="selected6" hidden></div>
+   <div id="compass6"><b>Z</b><i>X</i></div>
+   <div id="status6">加载三维工作台…</div>
+   <div id="proposal6" hidden><div><strong id="planTitle6"></strong><small id="detail6"></small></div><div class="actions"><button id="reject6">取消</button><button class="primary" id="accept6">应用方案</button></div></div>
+  </div>
+  <div id="bottom6"><label><input checked type="checkbox" id="snap6">安装面吸附</label><label><input checked type="checkbox" id="grid6">50 mm 网格</label><span id="count6"></span></div>
+ </div>
+ <aside id="right6">
+  <div id="chat6">
+    <div class="row"><h2>装配助手</h2><small id="engine6">本机</small></div>
+    <div id="talk6" aria-live="polite"></div>
+    <div id="prompts6"><button>做一个蓝色支架</button><button>安装到工作台</button><button>组合检测塔</button></div>
+    <form id="send6"><textarea rows="3" id="question6" placeholder="描述要做的零件、尺寸和装配关系…" aria-label="装配设计要求" maxlength="300"></textarea>
+     <div class="row"><small id="mode6">生成后可预览</small><button id="ask6" class="primary">发送</button></div>
+    </form>
+  </div>
+  <div id="running6" hidden><h2>装配运行预览</h2><p>选中零件查看绑定的测点。设备控制已禁用。</p><div id="telemetry6"></div></div>
+  <div id="propPanel6"><div class="row"><h2 id="prop6">零件属性</h2><button id="keep6" class="link">存为自定义件</button></div>
+    <p id="nothing6">点击模型或从结构树选择零件。</p>
+    <fieldset id="inspector6">
+      <div class="aName"><input aria-label="零件名" maxlength="40" id="pName6"><input aria-label="零件颜色" type="color" id="pColor6"></div>
+      <small>尺寸 / mm　　长 × 宽 × 高</small>
+      <div class="trip6" id="sizes6"></div>
+      <small>局部偏移 / mm　　Y 轴向上</small>
+      <div class="trip6" id="xyz6"></div>
+      <div class="trip6" id="shape6" hidden><select aria-label="底座"></select><select aria-label="中段"></select><select aria-label="顶部"></select></div><div class="aName" id="rotateRow6"><label>旋转 ° <input type="number" id="angle6" step="15"></label><label id="thick6">厚度 <input type="number" id="wall6" min="1"></label></div>
+      <div class="aName"><select id="parent6" aria-label="安装到零件"></select><select id="side6" aria-label="安装面"></select></div>
+      <div class="actions"><button id="apply6" class="primary">更新属性</button><button id="bind6">绑定数据</button><button id="copy6">复制</button><button id="delete6">移除</button></div>
+    </fieldset>
+   </div>
+ </aside>
+</div>
+</section>
+<dialog id="bindDialog6"><div class="row"><h2>绑定实时测点</h2><button data-close>取消</button></div><p id="bindName6"></p><select id="device6" aria-label="设备"></select><select id="point6" aria-label="设备测点"></select><div class="actions"><button id="unbind6">解除绑定</button><button id="saveBind6" class="primary">确认绑定</button></div></dialog>
+<dialog id="replace6"><h2>更换当前装配</h2><p>这会替换画布上的零件。可撤销，也可先导出当前项目。</p><div class="actions"><button data-close>取消</button><button id="confirm6" class="primary">继续</button></div></dialog>
