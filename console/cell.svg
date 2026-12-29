@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 282" id="cell" role="group" aria-label="ST02 车身总拼工位，选择左侧 A 枪或右侧 B 枪查看温度">
+<defs>
+ <pattern id="hatch" width="14" height="10" patternUnits="userSpaceOnUse"><path fill="#da9c36" d="M0 0h14v10H0z"/><path fill="#2d2f31" d="M0 0h7L0 10h-7zm14 0h7l-7 10H7z"/></pattern>
+ <pattern id="rollers" width="40" height="16" patternUnits="userSpaceOnUse" y="227"><path fill="#a5a8a9" d="M0 0h40v16H0z"/><circle cx="20" cy="8" r="7" fill="#e7e8e8" stroke="#404345" stroke-width="2"/><circle cx="20" cy="8" r="2.8" fill="#6f7375"/></pattern>
+ <pattern id="holes" width="13" height="8" patternUnits="userSpaceOnUse"><circle cx="5" cy="4" r="1.25" fill="#4e5051"/></pattern>
+ <g id="pivot" stroke="#2f3234" stroke-width="2">
+  <circle r="23" fill="#c06430"/><circle r="17" fill="#494c4f"/><circle r="12" fill="#b3b6b8"/><circle r="7" fill="#ebecec"/>
+  <path d="M-3.7 0h7.4M0 -3.7v7.4" stroke-width="1.4"/>
+  <path d="M-12 -7h2m20 0h2m-24 14h2m20 0h2" stroke="#f5f5f5"/>
+ </g>
+ <g id="grip" stroke="#303437" stroke-width="2" stroke-linejoin="round">
+  <path fill="#5d6264" d="M146 227v-19l11 -10h22v29z"/><path fill="#cc6930" d="M148 206h31v10h-31z"/><path fill="#3f4245" d="M166 203l-9 -15 5 -4 12 11h8v8z"/>
+  <path fill="#dc9248" d="M156 183h21v6h-21z"/>
+ </g>
+ <g id="arm" stroke="#2f3235" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Mount, swivel and tactile service fittings -->
+  <path fill="#a0a4a5" d="M40 240v-9h18v-15h98v15h17v9z"/><path fill="#45484b" d="M48 240v-6h117v6z"/>
+  <path fill="#cc6930" d="M62 222v-12l11 -6h68l11 6v12z"/><path fill="#393c3e" d="M66 204h80v7H66z"/>
+  <path fill="#da803f" d="M75 204v-18l11-17h45l8 19v16z"/><path d="M88 193h35m-34 5h30" stroke-width="1.4"/>
+  <path fill="#5c5f61" d="M140 164h17l6 8v15l-6 6h-17z"/><path d="M147 170v17m6-14v13" stroke="#b4b8b9"/>
+  <path fill="#383b3d" d="M85 92l31 58 -16 9 -30 -62z"/><path d="M65 99l27 56" stroke-width="8"/><path d="M65 99l27 56" stroke="#c6c9ca" stroke-width="4"/>
+  <path fill="#ce6c34" d="M44 78l26-15 63 97 -35 24z"/><path fill="#e4a06a" stroke="none" d="M70 71l53 85 -9 1 -46-82z"/>
+  <path fill="#a94e24" stroke="none" d="M51 87l45 87 9-9 -39-78z"/>
+  <path fill="#292d2f" stroke="none" d="M69 104l6-4 21 35 -6 4z"/>
+  <g stroke-width="1.6"><path d="M79 105l6 -4m-3 9l6-4m-3 9l6-4"/></g>
+  <use href="#pivot" transform="translate(112 171) scale(1.12)"/>
+  <!-- Dress pack and upper link -->
+  <path d="M96 184C33 173 17 58 44 37 61 22 115 33 150 44S215 45 234 76" fill="none" stroke-width="7"/>
+  <path d="M96 184C33 173 17 58 44 37 61 22 115 33 150 44S215 45 234 76" fill="none" stroke-width="2.4" stroke="#6e7275"/>
+  <path d="M95 196C52 192 7 113 29 71M83 52C154 38 192 84 224 70" fill="none" stroke-width="3"/>
+  <path fill="#3e4143" d="M46 49h46v33H46zM94 52h34v22H94z"/>
+  <path fill="#d57a3e" d="M55 47h54l12 9 65 7 16 8-4 24-67-3-18-10-55-1z"/>
+  <path fill="#e9ab76" stroke="none" d="M85 50h22l11 8 68 8 3 5-75-7-10-8H85z"/>
+  <path d="M100 59l8 8 55 5m-53 1l9 7 51 5" fill="none" stroke-width="1.4"/>
+  <path fill="#4f5356" d="M145 59l4-10 11 1-1 11zM102 48v-8h11l3 12z"/>
+  <use href="#pivot" transform="translate(59 64)"/>
+  <path fill="#c3c5c5" d="M176 62l9 1-4 32h-9zM206 70l17 2-4 28-17-3z"/>
+  <path fill="#3e4144" d="M218 76l21 6-6 17-18-4z"/>
+  <use href="#pivot" transform="translate(201 83) scale(.72)"/>
+  <path fill="#cc6930" d="M237 80l20 12-12 20-18-13z"/>
+  <path fill="#6e7274" d="M253 92l17 9-8 18-20-11z"/>
+  <path d="M263 106l24 16 3 15 11 4M258 113l7 16 25 19 10-4" fill="none" stroke-width="5.5"/>
+  <path stroke="#cc6930" d="M298 141l8 1m-9 4l9-1" stroke-width="3"/>
+  <path fill="#595e60" d="M133 224h7v6h-7zm-56 0h7v6h-7z"/>
+  <path d="M74 216h63m-60 14h55" stroke-width="1"/>
+ </g>
+ <g id="datum" fill="none" stroke="#9ca0a1"><path d="M-5 0H5M0 -5V5"/><circle r="2.3"/></g>
+</defs>
+<g stroke="#c7c9ca" fill="none" stroke-width="1">
+ <path d="M22 240H818M420 76V229M207 95V248M634 95V248" stroke-dasharray="9 5 2 5"/>
+ <path d="M45 246v12m750-12v12M45 254h750M41 258l8-8m742 8 8-8"/>
+ <path d="M16 52V233m-5-181h11m-11 181h11M12 56l8-8m-8 189 8-8"/>
+</g>
+<use href="#datum" x="19" y="23"/><use href="#datum" x="821" y="23"/>
+<use href="#datum" x="19" y="255"/><use href="#datum" x="821" y="255"/>
+<!-- Jig, roller bed and support blocks -->
+<g stroke="#393e41" stroke-width="2" stroke-linejoin="round">
+ <path d="M178 228h484v15H178z" fill="url(#rollers)"/>
+ <path d="M178 224h484v5H178zM178 242h484v4H178z" fill="#4d5152"/>
+ <path d="M212 211h415v9H212z" fill="#8a8e90"/><path d="M197 220h445v5H197z" fill="#cdcfd0"/>
+ <path fill="#777b7e" d="M258 211v-22h28v22zm290 0v-22h28v22zm-199 0v-18h19v18zm121 0v-18h19v18z"/>
+ <path fill="url(#hatch)" d="M206 214h54v10h-54zm368 0h54v10h-54z"/>
+ <path fill="#da9c36" d="M231 214l-7-14v-25h9v22l11 17zm376 0l7-14v-25h-9v22l-11 17z"/>
+</g>
+<!-- Unpainted car body, front facing left -->
+<g stroke="#3e4244" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M200 192l-2-15 5-11 15-6 38-12 52-7 49-25q27-14 59-14l48 1q28 1 60 16l42 21 40 6 12 6-1 10 10 10-4 22-12 3-11-1q-4-40-43-40-39 0-44 42l-190 1q-4-42-44-42-36 0-42 39l-22-1z" fill="#c9cccc" stroke-width="2.6"/>
+ <path d="M232 160q21-7 72-13l61-31q25-12 71-10l27 1q42 3 91 34l-215 6-43 6z" fill="#f8f8f7" stroke="none"/>
+ <path d="M324 141l40-22q21-10 57-10l-5 29zm106-32l35 1q27 2 54 16l16 10-109 2z" fill="#868a8d" stroke-width="2"/>
+ <path d="M344 137l27-15 17-5 28-5-3 22zm88-25l30 1 16 3 25 15-73 3z" fill="#e7e8e8" stroke="none"/>
+ <path fill="#bec1c2" d="M404 111l-1 26m74-24 15 23m-6-20 15 20" stroke-width="2"/>
+ <path d="M313 145l-1 5q15 13 18 39h80l5-50m15 0-3 50h76q3-18 21-35l16-14" fill="#e0e1e1" stroke-width="1.7"/>
+ <path d="M341 183l-8-25q-2-8 9-8l60-3q5 2 3 9l-3 27zm97-33l71-2 1 8-13 27h-60z" fill="#afb2b4" stroke-width="1.35"/>
+ <path d="M355 157h41v17h-41zm99-1h36v16h-36z" fill="#707477"/>
+ <path d="M360 160h31v11h-31zm99 0h25v9h-25z" fill="#f3f3f3" stroke="none"/>
+ <path d="M330 194h182M203 182l18-1 8-8m348-21 32 2m-15 12 17 16h12" fill="none" stroke-width="1.6"/>
+ <path fill="#6e7275" d="M204 171l42-12-16 11-27 6zm394-17h21l-3 9-15-3z"/>
+ <path d="M241 194a38 38 0 0 1 76 0m202 0a38 38 0 0 1 76 0" fill="#f1f2f2" stroke-width="2.7"/>
+ <path d="M247 194a32 32 0 0 1 64 0m214 0a32 32 0 0 1 64 0" fill="#cdd0d1" stroke-width="2"/>
+ <path d="M260 194v-11l10-10h17l10 10v11zm278 0v-11l10-10h17l10 10v11z" fill="#707577"/>
+ <path d="M268 192h22v6h-22zm279 0h21v6h-21z" fill="#42474a"/>
+ <path d="M205 187h28v3h-28zm398 1h18v3h-18z" fill="#5f6366"/>
+ <path d="M377 193v6m60-6v6m30-6v6M320 204h194" stroke-width="1" fill="none"/>
+ <path fill="url(#holes)" d="M325 197h186v6H325z" stroke="none"/>
+</g>
+<use href="#grip" transform="translate(34 0)"/><use href="#grip" transform="translate(802 0) scale(-1 1)"/>
+<g data-pick="0"><use href="#arm"/></g>
+<g data-pick="1"><use href="#arm" transform="translate(840 0) scale(-1 1)"/></g>
+<g stroke-width="1.6" fill="none">
+ <g class="wire" id="wire0" data-pick="0"><path d="M306 143v-36l30-30V36"/><path class="ext" d="M336 36V-25"/><circle cx="306" cy="143" r="9"/><circle cx="306" cy="143" r="4"/></g>
+ <g class="wire" id="wire1" data-pick="1"><path d="M534 143v-36l-30-30V36"/><path class="ext" d="M504 36V-25"/><circle cx="534" cy="143" r="9"/><circle cx="534" cy="143" r="4"/></g>
+</g>
+<g fill="#5e6163" font-family="Consolas,monospace" font-size="11" text-anchor="middle" letter-spacing="1">
+<text x="109" y="269">RB-01</text><text x="731" y="269">RB-02</text>
+<text x="420" y="269">ST02  /  BODY-IN-WHITE</text></g>
+</svg>

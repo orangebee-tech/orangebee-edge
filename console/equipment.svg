@@ -1,0 +1,36 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="fins" patternUnits="userSpaceOnUse" width="7" height="60"><path fill="#676a65" d="M0 0h7v60H0z"/><path fill="#b6b6af" d="M1 0h3v60H1z"/><path fill="#414643" d="M5 0h2v60H5z"/></pattern>
+ <pattern id="vents" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#353935"/></pattern>
+ <g id="slot" stroke="#282c2a" stroke-width="1"><rect width="16" height="61" fill="#686f6d"/><path fill="#484f4f" d="M0 4h16v11H0zM2 22h12v33H2z"/><path stroke="#bbbfb9" d="M3 19h10M3 58h10M4 28h8m-8 4h8m-8 4h8m-8 4h8m-8 4h8m-8 4h8"/><path stroke="#9bd3a2" stroke-width="2.7" d="M3 9h3"/><path stroke="#e3e2d5" d="M9 8h4m-4 3h4"/></g>
+ <g id="ether"><rect width="13" height="13" fill="#bbbdb9" stroke="#2f3433"/><path fill="#282c2b" d="M2 2h9v7H8v2H5V9H2z"/><path stroke="#cda068" d="M4 3v2m2-2v2m2-2v2"/></g>
+ <g id="rack" stroke="#373a38" stroke-linejoin="round" stroke-width="1.3">
+ <path fill="#e1e1d9" stroke="none" d="M4 93l37-14h115l-32 19H4z"/>
+ <path fill="#9ea4a0" d="M5 56h150v19H5z"/><path fill="#adb1ad" d="M13 36l22-14h104l-22 14z"/>
+ <path d="M20 34l16-10m-9 10l16-10m-9 10l16-10m-9 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10m-8 10l16-10" stroke="#757976"/>
+ <path fill="#484e4b" d="M117 36l22-14v61l-22 14z"/><path stroke="#898d88" d="M121 39l13-9m-13 15l13-9m-13 15l13-9m-13 15l13-9m-13 15l13-9m-13 15l13-9m-13 15l13-9m-13 15l13-9"/>
+ <rect x="13" y="36" width="40" height="61" fill="#626866"/><path d="M13 39h40v13H13z" fill="#353b3a"/>
+ <path d="M17 44h14" stroke="#e3863b" stroke-width="3"/><path d="M34 44h13m-30 4h21" stroke="#e6e3d8"/>
+ <rect x="17" y="56" width="30" height="17" fill="#212827"/><path stroke="#94b49b" d="M21 61h22m-22 4h14m-14 4h19"/>
+ <use href="#ether" x="18" y="79"/><use href="#ether" x="34" y="79"/>
+ <use href="#slot" x="53" y="36"/><use href="#slot" x="69" y="36"/><use href="#slot" x="85" y="36"/><use href="#slot" x="101" y="36"/>
+ </g>
+ <g id="edgeBox" stroke="#32342f" stroke-width="1.3" stroke-linejoin="round">
+ <path stroke="none" fill="#e1e1d9" d="M13 96l29-20h108l-30 26H13z"/>
+ <path fill="#666964" d="M15 40L46 20h96v59l-30 21H15z"/>
+ <path fill="#c9c9c2" d="M15 40L46 20h96l-30 20z"/>
+ <path d="M20 39l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18m-20 18l27-18" stroke-width="3" stroke="#696c68"/>
+ <path fill="url(#fins)" d="M15 40h97v60H15z"/>
+ <path fill="#d97837" d="M15 44h97v51H15z"/><rect x="20" y="49" width="87" height="41" fill="#3c413f"/>
+ <path stroke="#e3e4dd" stroke-width="2" d="M26 57h21m-21 5h10"/><path stroke="#95c48c" stroke-width="3" d="M82 58h4m4 0h4m4 0h4"/>
+ <use href="#ether" x="26" y="70"/><use href="#ether" x="42" y="70"/>
+ <path fill="#d7d7ce" d="M63 70h10v13H63zM80 70h21v12H80z"/><path d="M65 74h6m-6 5h6m10-5h17m-17 4h17" stroke-width="2.5"/>
+ <path d="M117 46l20-14v31l-20 14z" fill="url(#vents)"/><circle cx="127" cy="79" r="3" fill="#e29450"/>
+ </g>
+ <g id="serverUnit" stroke="#3c403e" stroke-width="1.3" stroke-linejoin="round"><path fill="#a2a5a0" d="M16 42l33-21h94v18l-32 22H16z"/>
+ <path fill="#d6d8d2" d="M16 42l33-21h94l-32 21z"/><path fill="#6d736e" d="M111 42l32-21v18l-32 22z"/>
+ <rect x="16" y="42" width="95" height="19" fill="#858983"/><rect x="21" y="46" width="62" height="11" fill="url(#vents)"/>
+ <path d="M90 48h14m-14 5h4" stroke="#eee9df" stroke-width="2"/><circle cx="102" cy="54" r="2" fill="#a6dbb1"/>
+ </g>
+ <g id="servers"><path fill="#e1e1d9" d="M12 98l34-24h104l-36 29H12z"/><use href="#serverUnit" y="39"/><use href="#serverUnit" y="18"/><use href="#serverUnit" y="-3"/><path fill="url(#vents)" d="M52 22h62L93 35H31z"/></g>
+</defs></svg>

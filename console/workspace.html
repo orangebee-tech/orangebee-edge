@@ -1,0 +1,95 @@
+<section id="studio">
+  <div class="bench">
+    <div class="workmain">
+      <div class="worktitle">
+        <h1 id="projectTitle">焊装工位接入</h1><span id="vtag"></span>
+        <div class="actions">
+          <button id="draftFiles">工程文件</button>
+          <button id="importBtn"><i data-i="upload"></i>导入点表</button>
+          <button class="primary" id="reviewBtn">查看复核</button>
+        </div>
+      </div>
+      <div class="canvas">
+        <div class="row"><h2>数据流</h2><span id="flowState">方案预览</span><button class="link" hidden id="undo">撤销修改</button><button class="link" id="flowEdit"><i data-i="settings"></i>编辑方案</button></div>
+        <!--EQUIPMENT-->
+        <div class="chain">
+          <button data-node="0"><svg viewBox="0 0 160 120"><use href="#rack"/></svg><b id="srcLabel">PLC01</b><small id="srcDesc">控制器</small></button>
+          <div class="pipe"><span id="wireLabel">读取</span></div>
+          <button data-node="1"><svg viewBox="0 0 160 120"><use href="#edgeBox"/></svg><b>OrangeBee Edge</b><small id="edgeDesc">边缘网关</small></button>
+          <div class="pipe proposed"><span>拟转发</span></div>
+          <button data-node="2"><svg viewBox="0 0 160 120"><use href="#servers"/></svg><b id="destLabel">MES</b><small>目标系统</small></button>
+        </div>
+        <div class="flowfoot"><span id="flowSummary"></span><span>设计视图 · 未连接设备</span></div>
+      </div>
+      <div class="inspector">
+        <div class="tabs"><button data-tab="table">点位表 <span id="pointN"></span></button><button data-tab="delta">变更 <span id="deltaN"></span></button><button data-tab="log">校验日志</button>
+        <button class="link" data-go="map">编辑原表 <i data-i="right"></i></button></div>
+        <div class="scroll" id="grid"></div>
+        <div class="gridfoot"><span id="gridNote"></span><button hidden id="backPage">上页</button><button hidden id="morePage">下页</button></div>
+      </div>
+    </div>
+    <aside id="copilot">
+      <div class="row cophead"><i data-i="assistant"></i><h2>工程助手</h2><button class="link" id="modelBtn"><span id="modelName">本地识别</span><i data-i="settings"></i></button></div>
+      <div id="feed" aria-live="polite"></div>
+      <div class="askfoot">
+        <div id="quick"><button data-intent="2">新建接入方案</button><button data-intent="3">诊断采集</button><button data-intent="1">检查点表</button></div>
+        <form id="ask">
+          <textarea aria-label="输入工程任务" id="query" rows="3" maxlength="600" placeholder="描述接入任务，或询问当前点位…"></textarea>
+          <div class="row"><button type="button" id="attach" aria-label="导入文件"><i data-i="clip"></i></button><span id="context"></span><button class="primary" aria-label="发送任务"><i data-i="send"></i></button></div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+<dialog id="projectFiles">
+  <div class="row"><h2>工程文件</h2><button data-close>关闭</button></div>
+  <p>本次工程只保存在内存中。关闭前可下载草稿，含原始地址和方案参数，请妥善保存。草稿不含复核凭据、模型设置与对话。</p>
+  <button class="primary" id="saveProject">保存工程草稿</button>
+  <h3>从本机打开</h3>
+  <p>打开后替换当前点表与方案，重新校验并清空批准状态。可以撤销一步。</p>
+  <input type="file" id="openProject" aria-label="打开工程文件" accept=".json">
+  <p id="loadNote"></p>
+  <button disabled id="loadProject">打开并重新校验</button>
+</dialog>
+<dialog id="planBox" class="wide">
+  <form id="planForm">
+    <div class="row"><h2>接入方案草稿</h2><button type="button" data-close>取消</button></div>
+    <p>请核对设备数量、采样周期和信号。空白项需要工程师确认。</p>
+    <div class="formcols">
+      <label>工程名称<input id="planName" required maxlength="42"></label>
+      <label>设备型号或厂商<input id="vendor" placeholder="待确认" maxlength="48"></label>
+      <label>控制器数量<input type="number" min="1" max="5000" id="amount" placeholder="待确认"></label>
+      <label>协议<input id="protocol" maxlength="28" placeholder="待确认"></label>
+      <label>采样周期（毫秒）<input type="number" min="1" max="86400000" id="interval" placeholder="待确认"></label>
+      <label>目标系统<input id="destination" maxlength="35" placeholder="待确认"></label>
+    </div>
+    <fieldset id="props"><legend>拟采集信号</legend></fieldset>
+    <p id="planNote"></p><p id="templateWarning"></p>
+    <div class="actions"><button id="savePlan" type="submit" class="primary">更新设计视图</button><button type="button" id="template">下载 CSV 模板</button></div>
+  </form>
+</dialog>
+<dialog class="wide" id="staging">
+  <div class="row"><h2 id="stageTitle">导入点表</h2><button data-close>取消</button></div>
+  <div id="inputOptions">
+    <p>选择 UTF-8 CSV 或粘贴表格。支持中文表头、列顺序调整和制表符，最多 5,000 个点位。</p>
+    <div class="actions"><select id="loadMode" aria-label="导入用途"><option value="new">替换候选表</option><option value="first">首次建表（无基准）</option><option value="old">替换基准表</option></select><input id="upload" type="file" accept=".csv,.txt,.tsv"></div>
+    <textarea rows="5" spellcheck="false" aria-label="源点表" id="raw" placeholder="设备编号,属性,源地址,类型,单位"></textarea>
+    <button id="fillDemo" class="link">填入中文样表</button>
+  </div>
+  <p role="status" id="stageStatus"></p>
+  <div class="scroll" id="preview"></div>
+  <p id="stageWarning"></p>
+  <div class="actions"><button class="primary" id="applyStage">确认导入</button><button id="cancelStage" data-close>保留原表</button></div>
+</dialog>
+<dialog id="modelBox">
+  <div class="row"><h2>助手设置</h2><button data-close>关闭</button></div>
+  <h3>离线任务识别</h3>
+  <p>Rust 本地分类器从中文示例判断任务，调用点表校验、方案解析和模拟诊断。回答来自工程数据与固定规则，不调用生成式大模型。</p>
+  <div id="gatewaySetup"><h3>可选大模型</h3><p>此文件离线运行。使用源码包中的 model-server.cjs 配置本机、私有化或云端模型后，从本机服务打开工作台。离线文件禁止联网。</p></div>
+</dialog>
+<dialog id="sendBox">
+  <div class="row"><h2>确认发送给模型</h2><button data-close>取消</button></div>
+  <p id="sendHost"></p><pre id="payload"></pre>
+  <p>请确认没有敏感信息。模型只返回文字建议，不能写入设备、改表或批准复核。</p>
+  <button id="confirmSend" class="primary">仅发送这一次</button>
+</dialog>

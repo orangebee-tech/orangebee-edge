@@ -1,0 +1,59 @@
+{
+  "status": "design-only",
+  "version": "edge.events.v1",
+  "read_routes": [
+    {
+      "path": "/v1/channels",
+      "returns": "channel health and configured intervals"
+    },
+    {
+      "path": "/v1/snapshot?channel=WELD-02",
+      "returns": "latest point state plus cursor"
+    },
+    {
+      "path": "/v1/events?channel=WELD-02&after=305",
+      "returns": "incremental events after cursor, HTTP 410 requires new snapshot"
+    }
+  ],
+  "sample": {
+    "kind": "point.sample",
+    "site_id": "DEMO",
+    "channel_id": "WELD-02",
+    "boot_id": "B7",
+    "seq": 305,
+    "point_id": "P001",
+    "asset": "ST02.GUN_A",
+    "property": "temperature",
+    "unit": "°C",
+    "mapping_version": "M2",
+    "source_at": "2026-12-29T01:00:00.000Z",
+    "received_at": "2026-12-29T01:00:00.038Z",
+    "value": 64.2,
+    "quality": "good",
+    "replay": false
+  },
+  "quality_change": {
+    "kind": "point.quality",
+    "site_id": "DEMO",
+    "channel_id": "WELD-02",
+    "boot_id": "B7",
+    "seq": 306,
+    "point_id": "P001",
+    "mapping_version": "M2",
+    "at": "2026-12-29T01:00:08.038Z",
+    "value": null,
+    "quality": "stale",
+    "last_good_seq": 305,
+    "reason": "sample_timeout",
+    "replay": false
+  },
+  "constraints": [
+    "quality in [pending, good, bad, stale, offline]",
+    "value = null unless quality = good",
+    "replay never replaces live state",
+    "sequence is monotonic per channel boot, even for quality changes",
+    "source_at may be null; distinguish receipt from production time",
+    "cursor is scoped to site, channel and boot; resnapshot on boot change",
+    "no controller write routes"
+  ]
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrangeBee Edge · 工程工作空间</title>
+<style>/*CSS*/</style></head>
+<body>
+<header><div class="toolbar"><div class="logo"><img class="companyMark" alt="橙蜂智能" width="30" height="39" src="data:image/png;base64,/*LOGO*/"><div>OrangeBee <b>Edge</b></div></div><span class="sectionName">设备接入平台</span><div class="modes"><span class="demo" id="origin">示例工程</span><span class="lock"><i data-i="lock"></i>只读</span><time id="clock"></time><button id="guide" title="使用指南" aria-label="使用指南"><i data-i="help"></i></button></div></div></header>
+<div class="frame"><aside class="rail"><button id="create"><i data-i="plus"></i>新建接入任务</button>
+<small>工程</small><nav><button class="active" data-view="studio"><i data-i="work"></i>工作空间</button>
+<button data-view="monitor"><i data-i="monitor"></i>采集监测</button>
+<button data-view="channel"><i data-i="settings"></i>通道配置</button>
+<button data-view="map"><i data-i="layers"></i>点表管理<span id="badge">2</span></button>
+<button data-view="audit"><i data-i="history"></i>复核记录</button>
+</nav>
+<div class="assetTree"><small>工程对象</small><div id="tree"></div></div>
+<div class="examples"><small>演示工程</small><button id="swapCase">双枪换址</button><button id="conflictCase">地址与单位冲突</button></div>
+</aside><main>
+<div class="content">
+<div id="fatal" role="alert" hidden>无法载入 Rust 校验引擎。请下载文件后使用支持 WebAssembly 的浏览器打开。</div>
+<!--WORKSPACE-->
+<section id="monitor" hidden>
+<div class="title"><div class="headline"><span class="station">ST02</span><h1>车身总拼工位 · 模拟</h1><span class="lineName">焊装一线</span></div><div class="actions"><button id="drop"><i data-i="plug"></i>模拟断线</button><button class="primary" data-go="map"><i data-i="layers"></i>比对点表</button></div></div><div class="panel metrics"><div><div class="meticon"><i data-i="plug"></i></div><div><label>通道状态</label><div class="data"><strong id="link"></strong><small id="channelName"></small></div></div></div><div><div class="meticon"><i data-i="nodes"></i></div><div><label>可用点位</label><div class="data"><strong id="ok"></strong><small id="qualityNote"></small></div></div></div><div><div class="meticon"><i data-i="history"></i></div><div><label>距上次接收</label><div class="data"><strong id="age"></strong><small id="threshold"></small></div></div></div><div><div class="meticon"><i data-i="layers"></i></div><div><label>待复核变更</label><div class="data"><strong id="changes"></strong><small id="reviewLabel"></small></div></div></div></div><div class="split topGrid"><div class="panel schematic"><div class="row bar"><h2><i data-i="arm"></i>工位示意图</h2><span class="hint">选择焊枪查看趋势</span><span class="stationState" id="machineState"></span></div><div class="drawing"><div class="plan"><!--CELL--><div class="readouts"><button class="sensor" data-pick="0" aria-label="查看 A 枪温度"><span>A 枪温度</span><b id="gun0">—</b></button><button class="sensor" data-pick="1" aria-label="查看 B 枪温度"><span>B 枪温度</span><b id="gun1">—</b></button></div></div></div></div><div class="panel trend"><div class="row bar"><h2><i data-i="pulse"></i>采样趋势</h2><select aria-label="趋势点位" id="signal"></select></div><div class="price"><b id="reading">—</b><span id="readingQuality"></span><div class="range" aria-label="趋势时长"><button data-range="15">15 s</button><button data-range="30">30 s</button><button data-range="60" aria-pressed="true">60 s</button></div></div><svg id="plot" role="img" aria-label="最近 60 秒趋势图，异常时留空"></svg><div class="legend"><span id="legend"></span><small id="plotStatus">仅绘制有效样本</small></div></div></div><div class="split lower"><div class="panel tablepanel"><div class="row"><h2><i data-i="list"></i>点位明细 <span class="soft" id="totalShown">5</span></h2><div class="actions"><label class="search"><i data-i="search"></i><input id="filter" type="search" placeholder="搜索点位或地址" aria-label="搜索点位或地址"></label><select id="status" aria-label="按质量筛选"><option value="all">全部质量</option><option value="alert">仅看异常</option></select></div></div>
+<div class="scroll"><table><thead><tr><th>点位名称</th><th>源地址</th><th>当前值</th><th>质量</th><th>上次有效值</th><th>趋势选择</th></tr></thead><tbody id="points"></tbody></table></div></div><div class="panel diag"><div class="row"><h2><i data-i="cpu"></i>通道诊断</h2><button class="link" data-go="channel">配置通道 <i data-i="right"></i></button></div>
+<dl><dt>数据源</dt><dd>本地模拟器</dd><dt>采样周期</dt><dd id="period"></dd><dt>源时间</dt><dd id="sourceTime"></dd><dt>接收时间</dt><dd id="receiveTime"></dd></dl>
+<div id="advice" role="status"></div>
+<div class="actions"><button id="pause">暂停数据</button><button id="bad">模拟坏值</button></div></div></div></section>
+<section id="channel" hidden>
+<div class="title"><div><h1>通道配置</h1><p>配置本次演示的只读通道，验证采样和断流策略。</p></div></div>
+<div class="pair"><form class="panel block" id="config"><h2><i data-i="settings"></i>采集参数</h2>
+<label>通道代号<input id="code" required pattern="[A-Za-z][A-Za-z0-9_-]{0,31}" maxlength="32" value="WELD-02"></label>
+<label>适配器<select id="adapter"><option>本地模拟器</option><option disabled>OPC UA · 规划中</option><option disabled>Modbus TCP · 规划中</option><option disabled>MQTT · 规划中</option></select></label>
+<label>采样周期<select id="cycle"><option value="500">500 毫秒</option><option value="1000" selected>1 秒</option><option value="2000">2 秒</option></select></label>
+<label>过期阈值（秒）<input id="ttl" type="number" min="2" max="60" required value="8"></label>
+<small>阈值至少为采样周期的两倍，最大 60 秒。</small>
+<p class="warn" id="cfgError" role="alert"></p>
+<div class="actions"><button type="button" id="resetCfg">恢复默认值</button><button class="primary">应用并重启模拟</button></div></form>
+<article class="panel block"><h2><i data-i="arm"></i>工位接入范围</h2><div class="diagram" aria-label="本地模拟器输出采样，经过质量检查后送至监测页面"><span><i data-i="cpu"></i>模拟数据源</span><i data-i="right"></i><span><i data-i="nodes"></i>质量检查</span><i data-i="right"></i><span><i data-i="monitor"></i>采集监测</span></div><h3>焊装一线 / ST02 总拼工位</h3><p>模拟器使用两把焊枪的温度、车身节拍、累计件数和运行状态。监测页始终显示内置样本，导入点表不会改变数据来源。</p>
+<h3>数据何时停止使用？</h3><p>暂停数据保留通道连接。达到过期阈值后，当前值显示为空。断线和坏值立即停用对应读数。恢复后只接受新样本。</p>
+<h3>数据保留多久？</h3><p>页面只保留最近一分钟的趋势和本次会话的复核记录。关闭或刷新后清空，不访问控制器，采样不向外部发送数据。</p>
+<button data-go="monitor">返回监测</button></article></div>
+</section>
+<section id="map" hidden>
+<div class="title"><div><h1>点表管理</h1><p>变更时核对两张点表，新工位可选择首次建表。</p></div><div class="actions"><select id="case" aria-label="选择样例"><option value="after">双枪换址</option><option value="example">地址与单位冲突</option><option value="same">无变更</option><option value="new">新增与移除</option></select><button id="example">载入样例</button></div></div>
+<div class="row mode"><label class="check"><input type="checkbox" id="first">首次建表（无基准）</label><small id="firstTip">日常变更必须提供两份点表。</small></div>
+<div class="pair" id="editors"></div>
+<div class="row meta"><small>UTF-8 CSV · 每份最多 5000 行 · 点击“使用指南”查看字段要求</small><strong id="engineMsg"></strong></div>
+<div class="panel tablepanel"><div class="row"><h2 id="result" aria-live="polite">检测中</h2><div class="actions"><button id="prev" hidden>上一页</button><button id="next" hidden>下一页</button></div></div><div id="detail" class="scroll"></div></div>
+<div class="panel block review"><div class="row"><h2><i data-i="check"></i>人工复核</h2><span class="soft" id="rev"></span></div>
+<p id="explain"></p><form id="proof">
+<div class="fields"><label>依据类型<select id="evidence"><option value="">请选择</option><option>合成样例</option><option>签字点表</option><option>现场核对记录</option><option>变更工单</option></select></label>
+<label>依据编号<input id="docid" maxlength="40" placeholder="如 DEMO-02" required></label>
+<label>复核理由<input id="why" maxlength="140" placeholder="说明已核对的设备和变更原因" required></label></div>
+<div class="row aggregate"><label class="check"><input id="ack" type="checkbox"> 已逐项核对本批变更，包括移除项</label><div class="actions"><button type="button" id="reject">退回修改</button><button class="primary" id="accept">确认复核</button></div></div></form>
+<div class="row" id="exportRow" hidden><strong>已通过本次本地复核</strong><button id="export">导出只读配置</button></div>
+<small>复核只影响当前会话。任何点表输入变更都将撤销确认。导出不等于发布到设备。</small></div>
+</section>
+<section id="audit" hidden><div class="title"><div><h1>复核记录</h1><p>仅记录本次会话，最多保留最近 50 条。关闭页面前可导出脱敏摘要。</p></div><button id="redact" disabled>导出脱敏摘要</button></div>
+<div class="panel tablepanel"><div class="row"><h2><i data-i="history"></i>复核历史</h2><span class="soft">本地会话</span></div><div class="scroll"><table><thead><tr><th>时间</th><th>版本</th><th>结论</th><th>变更</th><th>依据</th><th>理由</th></tr></thead><tbody id="history"></tbody></table></div></div><p>脱敏文件仅包含时间、会话内版本号、结论、依据类型和变更数量。复核不含身份签名。</p><button data-go="map">前往点表管理</button></section>
+</div>
+</main></div>
+<footer><div><span><i data-i="cpu"></i><span id="core">正在载入 Rust 引擎</span></span><span>OrangeBee Industrial AI OS &nbsp; / &nbsp; 设备接入平台</span></div></footer>
+<dialog id="help"><div class="row"><h2>工程工作空间使用指南</h2><button id="closeGuide">关闭</button></div>
+<h3>从工程任务开始</h3><p>输入“接入 12 台西门子 PLC，每秒采集温度和节拍，发送到 MES”，核对方案参数。导入 CSV 后，点击点位或节点查看上下文，进入点表管理完成复核。监测页固定使用 ST02 模拟数据。</p><h3>01　从监测页模拟故障</h3><p>选择工位图中的焊枪查看采样趋势。点“暂停数据”，按默认设置等待 8 秒。确认旧值不会继续作为实时值。恢复后选“模拟坏值”，观察 A 枪，其他四个点位继续采集。</p>
+<h3>02　找出两把枪的地址互换</h3><p>打开“点表管理”，载入“双枪换址”。两张表格式都正确，但有两处换址。再载入“地址与单位冲突”，检查第 2、3、4 行。冲突未解决时禁止导出。</p>
+<h3>03　记录证据</h3><p>切回换址样例，用“合成样例”、编号 DEMO-02 和核对理由完成演示。可导出只读配置或在复核记录页导出脱敏摘要。任何编辑都会撤销确认。</p>
+<h3>导入规则</h3><p>字段依次为 asset,property,address,type,unit。模板支持 temperature / float / °C、cycle_time / float / s、part_count / int / pcs、running / bool / -。每个源地址和设备属性须唯一。暂不支持引号及内嵌逗号。仅使用脱敏点表。</p></dialog>
+<div id="toast" hidden role="status"></div>
+<script>/*ENGINE*/</script><script>/*UI*/</script></body></html>
