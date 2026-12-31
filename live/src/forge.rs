@@ -59,6 +59,9 @@ fn number(s: &str) -> R<f64> {
 fn examples(s: &str, n: usize) -> R<Vec<Example>> {
     let mut out = vec![];
     for (i, line) in s.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+        if i >= 40 {
+            return Err("最多 40 帧样本，请选择不同工况的代表值".into());
+        }
         let (a, b) = line
             .split_once('|')
             .ok_or_else(|| format!("第 {} 帧缺少 | 分隔符", i + 1))?;
@@ -205,6 +208,30 @@ fn source(f: &Frame, fields: &[Field], rows: &[Example]) -> String {
     src.push_str("}\n");
     src
 }
+// Recheck the final, explicit decoder on every project import and restart.
+// Never synthesize a replacement from the holdout sample.
+pub(crate) fn verify_samples(frame: &Frame, fields: &[Field], raw: &str) -> R<()> {
+    if raw.len() > 48 * 1024 {
+        return Err("回放记录超过 48 KiB，请保留有代表性的样本".into());
+    }
+    let rows = examples(raw, fields.len())?;
+    for (index, row) in rows.iter().enumerate() {
+        let decoded = frame
+            .decode(fields, &row.raw)
+            .map_err(|e| format!("第 {} 帧，{e}", index + 1))?;
+        for ((field, value), expected) in fields.iter().zip(decoded).zip(&row.expected) {
+            if !value.is_some_and(|n| equal(n, *expected)) {
+                return Err(format!(
+                    "第 {} 帧的 {} 与样本不符，请重新调试",
+                    index + 1,
+                    field.name
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub struct Build {
     pub result: Value,
     frames: Vec<Vec<u8>>,
@@ -285,7 +312,7 @@ pub fn generate(v: &Value) -> R<Build> {
                     i + 1,
                     fields[j].name,
                     row.expected[j],
-                    value.map_or("无效".into(), |x| x.to_string())
+                    value.map_or("无效".into(), crate::proposal::show_reading)
                 ));
             }
         }

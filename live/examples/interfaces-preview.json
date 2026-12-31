@@ -1,0 +1,227 @@
+{
+  "schema": "orangebee.edge/v2",
+  "project_id": "examples-only",
+  "revision": 1,
+  "assets": [
+    {
+      "id": "EQ1",
+      "name": "s7 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ2",
+      "name": "opc-ua 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ3",
+      "name": "mqtt-json 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ4",
+      "name": "sparkplug-b 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ5",
+      "name": "https-json 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ6",
+      "name": "pi-web-api 样例",
+      "line": "仅供参数核对"
+    },
+    {
+      "id": "EQ7",
+      "name": "modbus-rtu 样例",
+      "line": "仅供参数核对"
+    }
+  ],
+  "connections": [
+    {
+      "id": "C1",
+      "protocol": "s7",
+      "route": "direct",
+      "endpoint": "127.0.0.1:11102",
+      "rack": 0,
+      "slot": 1,
+      "max_reads_per_sec": 2
+    },
+    {
+      "id": "C2",
+      "protocol": "opc-ua",
+      "route": "existing",
+      "endpoint": "127.0.0.1:14842",
+      "path": "/ua/",
+      "security": "Basic256Sha256",
+      "max_reads_per_sec": 2
+    },
+    {
+      "id": "C3",
+      "protocol": "mqtt-json",
+      "route": "gateway",
+      "endpoint": "127.0.0.1:18883",
+      "topic": "line/station/pressure",
+      "security": "tls"
+    },
+    {
+      "id": "C4",
+      "protocol": "sparkplug-b",
+      "route": "gateway",
+      "endpoint": "127.0.0.1:18883",
+      "topic": "spBv1.0/Plant/DDATA/Node/Press",
+      "security": "tls"
+    },
+    {
+      "id": "C5",
+      "protocol": "https-json",
+      "route": "gateway",
+      "endpoint": "127.0.0.1:18443",
+      "path": "/telemetry",
+      "security": "tls",
+      "tls_name": "gateway.example.invalid",
+      "max_reads_per_sec": 3
+    },
+    {
+      "id": "C6",
+      "protocol": "pi-web-api",
+      "route": "existing",
+      "endpoint": "127.0.0.1:14443",
+      "path": "/piwebapi",
+      "security": "tls",
+      "tls_name": "historian.example.invalid",
+      "credentials": "PIREADER",
+      "max_reads_per_sec": 4
+    },
+    {
+      "id": "C7",
+      "protocol": "modbus-rtu",
+      "route": "direct",
+      "endpoint": "COM1",
+      "baud": 9600,
+      "parity": "even",
+      "stop_bits": 1,
+      "max_reads_per_sec": 3
+    }
+  ],
+  "groups": [
+    {
+      "id": "G1",
+      "asset_id": "EQ1",
+      "connection_id": "C1",
+      "period_ms": 1000,
+      "db": 1,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "u16",
+          "offset": 0,
+          "order": "AB"
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "asset_id": "EQ2",
+      "connection_id": "C2",
+      "period_ms": 1000,
+      "mode": "subscribe",
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "number",
+          "key": "ns=2;s=Pressure"
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "asset_id": "EQ3",
+      "connection_id": "C3",
+      "period_ms": 1000,
+      "max_age_ms": 10000,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "number",
+          "key": "/pressure"
+        }
+      ]
+    },
+    {
+      "id": "G4",
+      "asset_id": "EQ4",
+      "connection_id": "C4",
+      "period_ms": 1000,
+      "max_age_ms": 10000,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "number",
+          "key": "Pressure"
+        }
+      ]
+    },
+    {
+      "id": "G5",
+      "asset_id": "EQ5",
+      "connection_id": "C5",
+      "period_ms": 1000,
+      "max_age_ms": 10000,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "number",
+          "key": "/pressure"
+        }
+      ]
+    },
+    {
+      "id": "G6",
+      "asset_id": "EQ6",
+      "connection_id": "C6",
+      "period_ms": 1000,
+      "max_age_ms": 60000,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "number",
+          "key": "REPLACE_WITH_APPROVED_WEBID"
+        }
+      ]
+    },
+    {
+      "id": "G7",
+      "asset_id": "EQ7",
+      "connection_id": "C7",
+      "period_ms": 1000,
+      "station": 1,
+      "function": 4,
+      "points": [
+        {
+          "id": "pressure",
+          "name": "压力",
+          "unit": "kPa",
+          "type": "u16",
+          "order": "AB",
+          "offset": 0,
+          "scale": 0.1
+        }
+      ]
+    }
+  ]
+}

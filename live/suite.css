@@ -93,3 +93,8 @@
 
 footer>div>span:last-child{display:none}
 #wireReport .scroll td{font-size:12px}
+
+#qualityRows .qualityGap8 {
+ display:block;margin-top:5px;white-space:normal;overflow-wrap:anywhere;
+ font-size:12px;line-height:1.5;color:var(--ob-warn,#84500b)
+}

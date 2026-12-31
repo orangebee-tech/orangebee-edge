@@ -156,17 +156,60 @@ function assemblyView(T,host,api){
    for(const [k,m] of mats)if(!keep.has(m)){m.dispose();mats.delete(k)}
    draw()
  }
- function fit(id){
-   const bounds=new T.Box3();for(const [i,g] of models)if(!id||A.descendant(doc,A.find(doc,i),id))bounds.expandByObject(g);
-   if(bounds.isEmpty()){center.set(0,360,0);span=5600}else{
-     bounds.getCenter(center);const size=bounds.getSize(vec()),aspect=host.clientWidth/Math.max(1,host.clientHeight);
-     span=Math.max(300,Math.hypot(size.x,size.z)*1.12,(size.y*.9+Math.hypot(size.x,size.z)*.54)*aspect*1.1)
+ // Use the existing render loop only while the camera is moving. A drag or
+ // wheel gesture takes over from the pose that was actually drawn.
+ let flight=null;
+ const cameraState=()=>({yaw,tilt,span,zoom,center:center.clone()});
+ function setCamera(to){
+   yaw=to.yaw;tilt=to.tilt;span=to.span;zoom=to.zoom;center.copy(to.center)
+ }
+ function aim(to,duration){
+   flight=null;
+   if(!duration||document.hidden||!window.obShell7.smooth()||!host.clientWidth){
+     setCamera(to);draw();return
    }
-   zoom=1;draw()
+   const from=cameraState();
+   const angle=Math.atan2(Math.sin(to.yaw-yaw),Math.cos(to.yaw-yaw));
+   if(Math.abs(angle)<1e-7&&tilt===to.tilt&&span===to.span&&zoom===to.zoom&&center.equals(to.center)){
+     setCamera(to);draw();return
+   }
+   flight={from,to,angle,duration,start:performance.now()};
+   draw()
+ }
+ function advance(now){
+   if(!flight)return;
+   const {from,to,angle,duration,start}=flight;
+   const t=Math.max(0,(now-start)/duration);
+   if(t>=1||document.hidden||!host.clientWidth||!window.obShell7.smooth()){
+     flight=null;setCamera(to);return
+   }
+   const u=1-(1-t)**3;
+   yaw=from.yaw+angle*u;
+   tilt=from.tilt+(to.tilt-from.tilt)*u;
+   span=from.span*(to.span/from.span)**u;
+   zoom=from.zoom*(to.zoom/from.zoom)**u;
+   center.copy(from.center).lerp(to.center,u)
+ }
+ function fit(id,animate=false,pose){
+   const to=cameraState();
+   if(pose){to.yaw=pose.yaw;to.tilt=pose.tilt}
+   const bounds=new T.Box3();
+   for(const [i,g] of models)if(!id||A.descendant(doc,A.find(doc,i),id))bounds.expandByObject(g);
+   if(bounds.isEmpty()){to.center.set(0,360,0);to.span=5600}else{
+     bounds.getCenter(to.center);const size=bounds.getSize(vec()),aspect=host.clientWidth/Math.max(1,host.clientHeight);
+     to.span=Math.max(300,Math.hypot(size.x,size.z)*1.12,(size.y*.9+Math.hypot(size.x,size.z)*.54)*aspect*1.1)
+   }
+   to.zoom=1;aim(to,animate?255:0)
+ }
+ function pose(top,animate=false){fit(null,animate,{yaw:top?0:.48,tilt:top?1.569:.49})}
+ function zoomBy(n){
+   const to=flight?.to||cameraState();
+   to.zoom=Math.max(.12,Math.min(14,to.zoom*n));
+   aim(to,155)
  }
  function draw(){
    if(!host.clientWidth||frame)return;
-   frame=requestAnimationFrame(()=>{frame=0;render()})
+   frame=requestAnimationFrame(now=>{frame=0;advance(now);render();if(flight)draw()})
  }
  function render(){
    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
@@ -229,6 +272,7 @@ function assemblyView(T,host,api){
  cv.oncontextmenu=e=>e.preventDefault();
  cv.onpointerdown=e=>{
    if(drag||e.button>2)return;
+   flight=null;
    const obj=hit(e),id=obj?.id||0;
    const kind=e.button!==0||e.altKey?'pan':id&&!preview&&!running?'move':'orbit';
    drag={id,kind,x:e.clientX,y:e.clientY,yaw,tilt,center:center.clone(),token:e.pointerId,doc};
@@ -258,9 +302,9 @@ function assemblyView(T,host,api){
     else if(!end.moved&&!preview&&end.kind!=='pan')api.select(end.id)
  };
  cv.onpointercancel=()=>{drag=null;api.refresh()};
- cv.onwheel=e=>{e.preventDefault();zoom=Math.min(14,Math.max(.12,zoom*Math.exp(-.001*e.deltaY)));draw()};
+ cv.onwheel=e=>{e.preventDefault();flight=null;zoom=Math.min(14,Math.max(.12,zoom*Math.exp(-.001*e.deltaY)));draw()};
  cv.ondragover=e=>{if(!preview&&!running){e.preventDefault();e.dataTransfer.dropEffect='copy'}};
- cv.ondrop=e=>{e.preventDefault();if(!preview&&!running)api.add(e.dataTransfer.getData('text/plain'),(s,o)=>place(e,s,o))};
+ cv.ondrop=e=>{e.preventDefault();flight=null;if(!preview&&!running)api.add(e.dataTransfer.getData('text/plain'),(s,o)=>place(e,s,o))};
  const resize=new ResizeObserver(draw);resize.observe(host);
- return {sync,fit,thumb,draw,pose(top){tilt=top?1.569:.49;yaw=top?0:.48;fit()},zoomBy(n){zoom=Math.max(.12,Math.min(14,zoom*n));draw()}}
+ return {sync,fit,thumb,draw,pose,zoomBy}
 }

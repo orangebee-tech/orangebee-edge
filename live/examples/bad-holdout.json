@@ -1,0 +1,9 @@
+{
+  "name": "EC-7 拧紧控制器",
+  "period_ms": 1000,
+  "header": "A5 5A",
+  "checksum": "auto",
+  "definitions": "拧紧扭矩,u16,N·m,2,BE,0.1\n旋转角度,u16,°\n拧紧合格,bool,-",
+  "samples": "A5 5A 44 01 00 56 01 ED | 32.4, 86, 1\nA5 5A A1 01 00 A3 01 FD | 41.7, 163, 1\nA5 5A 24 01 00 6D 00 B7 | 29.2, 109, 0\nA5 5A 64 01 00 7C 01 E7 | 35.6, 124, 1\nA5 5A B7 01 00 AA 00 E3 | 43.9, 170, 0\nA5 5A 70 01 00 8E 01 01 | 46.8, 142, 1",
+  "protocol": "tcp-frame"
+}

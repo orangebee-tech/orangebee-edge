@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'">
+<title>橙蜂智能 · 工厂助手</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1f302f;--mute:#566563;--line:#d7ded9;--paper:#fff;--bg:#f1f3f0;--orange:#b44214;--green:#176c5c;--amber:#944c17;font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p{margin:0}header{background:#1e2b2b;color:white}
+header>div,main,footer{width:min(1240px,94%);margin:auto}
+.flex,nav,.filters,.actions,.pick,.line,.stat,.metric,.tag,.chapter{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div{min-height:60px;display:flex;align-items:center;gap:12px}
+header img{width:32px;height:36px;object-fit:contain}
+header strong{font-size:19px}header span{font-size:13px;color:#d9e0dc}
+header small{margin-left:auto;color:#faac78}
+nav{background:#fff;border-bottom:1px solid var(--line);justify-content:center;gap:24px}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #bccac5;padding:7px 13px;border-radius:3px;cursor:pointer;line-height:1.55}
+input{cursor:text;min-width:0}button:hover{border-color:#357866;background:#f6faf7}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #347eac;outline-offset:2px}
+nav button{border:0;background:none;border-radius:0;font-weight:600;padding:13px 3px;color:var(--mute)}
+nav button[aria-pressed=true]{color:var(--orange);box-shadow:inset 0 -3px var(--orange)}
+button[aria-pressed=true]:not(nav button),button.major{background:#24453f;color:#fff;border-color:#24453f}
+main{padding:26px 0 15px}footer{color:var(--mute);font-size:13px;margin:12px auto 25px}
+small,.muted{color:var(--mute);font-size:13px}h1{font-size:clamp(23px,2.4vw,32px);line-height:1.35;letter-spacing:-.5px}
+h2{font-size:19px;line-height:1.45}h3{font-size:16px}b,strong{font-weight:650}
+.flex{justify-content:space-between}.lead{margin:6px 0 17px;color:var(--mute)}
+.pick{gap:5px}.pick button,.filters button{font-size:14px}
+.panel{background:white;border:1px solid var(--line);border-radius:4px;min-width:0}
+.pad{padding:20px 23px}.tag{font-size:13px;line-height:1.5;color:var(--orange);font-weight:bold;letter-spacing:.6px}
+.grid{display:grid;gap:16px;grid-template-columns:1.2fr 1fr;margin:16px 0}
+.spread{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(340px,.86fr);margin-top:16px}
+.scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:15px 0}
+.scenes button{text-align:left;padding:12px 15px}
+.scenes small{display:block;font-size:12px;margin-bottom:2px}
+.scenes button[aria-pressed=true] small{color:#ccded7}
+.focus{border-left:4px solid var(--orange);display:grid;grid-template-columns:1.45fr 1fr;align-items:stretch}
+.focus>div{padding:22px 25px}
+.focus h2{font-size:clamp(23px,2.1vw,30px);margin:6px 0}
+.focus p{font-size:15px;line-height:1.75}
+.focus aside{background:#f6f8f5;padding:21px 23px;border-left:1px solid var(--line)}
+.focus h3{margin:6px 0 10px}.focus aside p{font-size:14px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);padding:17px 0;margin-bottom:5px}
+.stat>div{border-left:1px solid var(--line);padding-left:19px}.stat>div:first-child{border:none;padding-left:0}
+.stat b{display:block;font-size:27px;font-family:Consolas,"Microsoft YaHei",sans-serif}
+.line{justify-content:space-between;margin-top:15px;gap:5px}.line b{font-size:14px}
+.rail{height:9px;margin:6px 0 4px;background:#e5e9e5;overflow:hidden}.rail i{display:block;height:100%;background:var(--green)}
+.rail i.low{background:#bb511c}.rail.unknown{background:repeating-linear-gradient(120deg,#e1e6e4 0px,#e1e6e4 5px,#f5f7f6 5px,#f5f7f6 10px)}
+.row{padding:12px 0;border-bottom:1px solid #e2e6e2}.row:last-child{border-bottom:0;padding-bottom:0}
+.row p{color:#455953;font-size:14px;margin-top:3px}
+.hint{background:#fff5e9;font-size:14px;color:#80431d;padding:12px 15px;margin-top:15px;border-left:3px solid #c26727}
+#trial{background:#f1f6f4;padding:13px 16px;margin:14px 0 0;font-size:14px}
+#trial label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0}
+#trial input{accent-color:var(--green);cursor:pointer;margin:0}
+#trial input[type=range]{flex:1;min-width:84px;padding:0}
+#trial output{font-weight:700;min-width:42px;text-align:right}
+#proposal{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#engineering .grid h2{margin-bottom:12px}
+#engineering .row code{display:inline-block;font-size:15px;color:#22453c;background:#eef4f1;padding:2px 7px;margin-right:8px}
+#engineering .row p{overflow-wrap:anywhere}
+#engineering .flex button{font-size:14px}
+#engineering .decision{background:#f4f8f5;border-left:3px solid #176c5c;padding:14px;margin:16px 0}
+#engineering .decision.reject{background:#fff5e9;border-color:#bb511c}
+#engineering .decision p{font-size:14px;margin-top:5px}
+details>summary{cursor:pointer;font-weight:600}
+#article{padding:clamp(16px,3.6vw,50px);line-height:1.9}
+#article>h1{margin-bottom:12px}#article h2{margin:30px 0 12px;border-top:1px solid var(--line);padding-top:19px;color:#174e44}
+#article h3{margin-top:16px}#article p,#article li{margin:8px 0}#article ul{padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:#f2f5f3}#article td:first-child{font-weight:650;min-width:130px}
+.tw{overflow:auto;margin:16px 0}.tw table{min-width:680px}
+#work .stat{margin:12px 0 0}
+.filters{margin:17px 0 10px;gap:7px}.filters :is(input,select){font-size:14px;min-width:0;max-width:100%}
+.filters input[type=search]{flex:1 1 190px}
+.chapter{justify-content:space-between;background:#e5ebe7;padding:11px 15px;border-top:1px solid #cdd7d1}
+.chapter h3{color:#28453f}.item{border-bottom:1px solid var(--line)}
+.item summary{list-style:none;display:grid;grid-template-columns:55px 44px 1fr 115px 72px 74px 18px;align-items:center;gap:8px;padding:13px 15px;min-height:51px;font-size:14px}
+.item summary::-webkit-details-marker{display:none}
+.item summary:hover{background:#f8f9f6}.item summary:after{content:'＋';color:var(--green);font-size:17px}.item[open] summary:after{content:'−'}
+.item[open] summary{background:#f1f8f4}
+.key{font:600 15px Consolas,monospace}.rank{font-size:13px;color:#546360}.p0{color:var(--orange)}
+.sub{font-size:13px;font-weight:400;color:var(--mute)}
+.detail{padding:0 20px 20px 123px;overflow-wrap:anywhere}.detail b{font-size:13px;color:#4c615e}
+.detail p{margin:10px 0 0}.detail button{padding:3px 9px;font-size:13px;margin:3px}
+.good{color:var(--green)}.wait{color:#825021}#note{padding:11px 16px;font-size:13px;background:#fafbf9;color:var(--mute)}
+#board{margin-top:15px;overflow:hidden}.empty{padding:30px;color:var(--mute);text-align:center}
+[hidden]{display:none!important}
+@media(max-width:820px){.focus,.grid,.spread{grid-template-columns:1fr}
+.focus aside{border:0;border-top:1px solid var(--line)}
+.item summary{grid-template-columns:36px 30px minmax(0,1fr) 58px 13px;gap:5px;padding:12px 9px}.owner,.days{display:none}.detail{padding:0 14px 16px}
+.scenes{grid-template-columns:repeat(2,1fr)}.scenes button{padding:9px 10px}
+.pad,.focus>div,.focus aside{padding:16px}
+header span{display:none}header strong{font-size:17px}header small{font-size:12px}
+nav{gap:16px}nav button{font-size:14px}.stat>div{padding-left:9px}.stat b{font-size:21px}
+main{padding-top:17px}.pick button{font-size:13px;padding:6px 9px}
+.filters select{flex:1 1 120px}.filters input[type=search]{flex:1 0 100%}
+#article{font-size:15px}.chapter small{line-height:1.5}.stat small{font-size:12px}.stat{gap:3px}
+}
+@media(max-width:480px){nav{gap:8px}nav button{font-size:13px;padding:12px 2px}.stat b{font-size:18px}.stat>div{padding-left:5px}}
+@media print{header,nav,button,.filters,footer{display:none!important}.panel{border:none}.item,.line,tr{break-inside:avoid}main{width:100%}.tw{overflow:visible}}
+@@BOT_CSS@@
+header nav{background:none;margin-left:10px;gap:18px;border:0;align-items:center;flex-wrap:nowrap}
+header nav>button,header nav>button[aria-pressed=true],header summary{color:#f5fbf9;font-size:14px;padding:8px 0;box-shadow:none}
+header nav>button:hover,header summary:hover{color:#ffc299;background:none}
+#more{position:relative;z-index:3}#more #total{display:inline;color:inherit;font-size:inherit}
+#more summary{list-style:none;white-space:nowrap}
+#more summary::-webkit-details-marker{display:none}
+#more summary:after{content:' ▾';color:#ffe0c7}
+#more[open] summary:after{content:' ▴'}
+#more>div{position:absolute;right:0;top:calc(100% + 5px);background:white;border:1px solid #c9d7d3;box-shadow:0 12px 32px #122c2b22;width:188px;padding:6px;border-radius:5px}
+#more button{width:100%;padding:10px 14px;text-align:left;font-size:14px;color:#284b4b;border-radius:3px}
+#more button:hover,#more button[aria-pressed=true]{background:#eff5f2;color:#a64216;box-shadow:none}
+main:has(#bot:not([hidden])){padding:0;width:100%}
+body:has(#bot:not([hidden]))>header{display:none}
+body:has(#bot:not([hidden])) footer{display:none}
+@media(max-width:780px){header>div{gap:7px}header nav{gap:12px;margin-left:auto}header>div>small{display:none}header div strong:after{content:' 演示';font-weight:400;color:#ffc099;font-size:12px}}
+</style>
+</head>
+<body>
+<header><div><img src="data:image/png;base64,@@LOGO@@" alt=""><strong>橙蜂智能</strong><span>OrangeBee Industrial AI OS</span><small>设计演示 · 模拟数据</small>
+<nav aria-label="评审内容">
+<button data-pane="bot">工厂助手</button>
+<details id="more"><summary>更多资料</summary><div>
+<button data-pane="demo">订单试算</button><button data-pane="engineering">设备协议验证</button><button data-pane="spec">完整产品设计</button><button data-pane="work">研发任务 · <span id="total"></span></button>
+</div></details></nav></div></header>
+<main>
+@@BOT@@
+<section id="demo" hidden>
+<div class="flex"><h1 id="question">早班少了 22 台，要安排加班吗？</h1><div class="pick" id="roles"><button>厂长</button><button>班组长</button><button>工程师</button></div></div>
+<p class="lead">焊装车间　/　早班 08:00–10:00　/　模拟评审，未连接生产设备。切换资料条件，观察结论和下一步。</p>
+<div class="scenes" id="modes"><button><small>01　仅有产量</small>缺少订单资料</button><button><small>02　补齐依据</small>核对提货批次</button><button><small>03　计数源断流</small>检查数据质量</button><button><small>04　通信已恢复</small>等待生产复核</button></div>
+<div class="panel focus"><div><div class="tag" id="signal"></div><h2 id="conclusion" aria-live="polite"></h2><p id="explain"></p>
+<div id="trial" hidden><label for="forecast">试算提货前新增量<input type="range" min="0" max="16" value="8" id="forecast"><output id="forecastValue" for="forecast">8 台</output></label><label><input type="checkbox" id="verified" checked>已核实库存归属，且与新增量无重复</label></div>
+</div><aside><small id="owner"></small><h3 id="action"></h3><p id="why"></p></aside></div>
+<div class="spread">
+<div class="panel pad"><div class="flex"><h2>同期下线进度</h2><small>演练样本　·　台</small></div><div id="metrics" class="stat"></div><div id="lines"></div></div>
+<div class="panel pad"><div class="flex"><h2>判断依据</h2><small id="asof"></small></div><div id="proof"></div><div id="warning" class="hint"></div></div>
+</div>
+<div class="flex panel pad" style="margin-top:16px"><div><b>核对设计怎样落地</b><p class="muted">从样本、规则、界面到验证，按依赖查看下一项工作。</p></div><button class="major" id="goTask">查看相关任务 →</button></div>
+</section>
+<section id="engineering" hidden>
+<div class="flex"><h1>新到 10 台机床，哪些需要工程师复核？</h1><button id="engineeringTask">查看工程验证任务 →</button></div>
+<p class="lead">设备接入　/　工程草案　/　模拟资料。这里演示 AI 提案后的独立验证，浏览器按规则推断字节序，不调用模型或连接设备。</p>
+<div class="panel pad">
+<div class="flex"><h2>设备资料分组</h2><small>10 台待接入　·　未发布配置</small></div>
+<div class="stat"><div><small>匹配模板</small><b>7 台</b></div><div><small>需验证协议</small><b>2 台</b></div><div><small>需补资料</small><b>1 台</b></div></div>
+<p class="muted">01–07 核对模板版本，08–09 逐台验证定长帧。10 缺少字节序和对照读数，保留待补项。下方只验证 08 的一个字段。</p>
+</div>
+<div class="grid">
+<div class="panel pad"><h2>08 号机床　/　主轴转速</h2>
+<div class="row"><b>模拟手册 §3.2</b><p>帧长 5 字节，帧头 A5 5A，末字节为前四字节之和的低 8 位。偏移 2，类型 u16，倍率 1。手册未标明字节序。</p></div>
+<div class="row"><b>用于推断的报文与仪表读数</b><p><code>A5 5A 04 B0 B3</code>1200 转/分</p><p><code>A5 5A 05 DC E0</code>1500 转/分</p></div>
+<div class="row"><b>独立验收报文</b><p><code>A5 5A 07 08 0E</code>1800 转/分</p><p>此帧不参与推断。可以切换到错误字节序或损坏报文，检查系统会不会误放行。</p></div>
+<div id="proposal"><label for="variant">验证条件</label><select id="variant"><option value="auto">按样本推断</option><option value="reverse">改为小端</option><option value="broken">损坏验收帧</option></select></div>
+</div>
+<div class="panel pad"><h2>只读配置差异与验证结果</h2>
+<p id="candidate" class="muted"></p><div id="checks"></div>
+<div class="decision" id="verdict" role="status"><b id="verdictTitle"></b><p id="verdictReason"></p></div>
+<small>通过后可建议建立转速趋势。未提供工艺上限，不生成超速阈值。转速不能作为成品计数。</small>
+</div>
+</div>
+</section>
+<section id="spec" hidden><article class="panel" id="article">@@SPEC@@</article></section>
+<section id="work" hidden>
+<div class="flex"><h1>实施任务清单</h1><div class="actions"><button id="ready">仅看可开始</button><button id="csv" class="major">导出筛选结果</button></div></div>
+<p class="lead">先完成 A 组的六项任务。点开任务查看验收条件、交付位置与前置项。人日为初估，未包含等待与现场审批时间。</p>
+<div class="panel pad"><div class="flex"><h2 id="scope"></h2><small>状态来自方案生成时的仓库清单</small></div><div id="counts" class="stat"></div>
+<div class="filters"><input id="q" type="search" placeholder="搜索编号、任务、交付位置或责任角色" aria-label="搜索任务"><select id="group" aria-label="阶段"><option value="">全部阶段</option></select><select id="prio" aria-label="优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option></select><button id="reset">清除筛选</button></div>
+<div id="note">可开始表示前置任务均已验收。点击任务详情中的“加入本轮”只用于本机排期，不改变仓库验收状态。</div>
+<div class="flex" style="padding-top:10px"><small id="matches" role="status"></small><button id="picked">仅看本轮</button></div></div>
+<div class="panel" id="board"></div></section>
+</main><footer>橙蜂智能　·　Industrial AI OS　/　离线设计评审　·　演练数值、实施目标和真实现场结论分别记录</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), all=sel=>[...document.querySelectorAll(sel)];
+const tasks=@@TASKS@@,waves=@@WAVES@@;
+const headings=['编号','优先级','建议责任','人日','依赖','任务','验收条件','交付落点','状态','证据'];
+function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
+function pressed(btn,v){btn.setAttribute('aria-pressed',String(v))}
+function pane(name){
+ for(const b of all('nav button')){const on=b.dataset.pane===name;pressed(b,on);$(b.dataset.pane).hidden=!on}
+ $('more').open=false;
+ window.scrollTo(0,0)
+}
+all('nav button').forEach(b=>b.onclick=()=>pane(b.dataset.pane));
+function stats(box,arr){$(box).replaceChildren(...arr.map(([k,v])=>{const d=node('div');d.append(node('small',k),node('b',v));return d}))}
+let mode=0,role=0;
+const roles=['厂长','班组长','工程师'];
+// A local illustration of the constrained fixed-frame format. No connection is opened.
+function readSpeed(frame,order){
+ if(frame.length!==5)return '长度错误';
+ if(frame[0]!==0xa5||frame[1]!==0x5a)return '帧头错误';
+ if((frame.slice(0,4).reduce((s,v)=>s+v,0)&255)!==frame[4])return '校验失败';
+ return order==='BE'?frame[2]*256+frame[3]:frame[3]*256+frame[2]
+}
+function validateProposal(){
+ const train=[[[0xa5,0x5a,0x04,0xb0,0xb3],1200],[[0xa5,0x5a,0x05,0xdc,0xe0],1500]];
+ const possible=['BE','LE'].filter(o=>train.every(([f,r])=>readSpeed(f,o)===r));
+ const variant=$('variant').value,order=variant==='reverse'?'LE':possible[0];
+ const expected=[0xa5,0x5a,0x07,0x08,0x0e];
+ const actual=readSpeed(variant==='broken'?[...expected.slice(0,4),0x0f]:expected,order);
+ const bad=readSpeed([...expected.slice(0,4),0xff],order),short=readSpeed(expected.slice(0,4),order);
+ const count=train.filter(([f,r])=>readSpeed(f,order)===r).length;
+ const ok=possible.length===1&&count===2&&actual===1800&&bad==='校验失败'&&short==='长度错误';
+ $('candidate').textContent='新增主轴转速　·　u16 / '+order+' / SUM8　·　'+(order==='BE'?'大端':'小端')+'　·　匹配推断样本 '+count+' / 2';
+ const values=[
+   ['独立读数对照',typeof actual==='number'?'解析出 '+actual+' 转/分，仪表为 1800 转/分。'+(actual===1800?'一致。':'读数冲突。'):'校验字节由 0E 变为 0F。'+actual+'，没有有效转速。'],
+   ['错误报文拦截','截断帧 → '+short+'。末字节改为 FF → '+bad+'。'],
+ ];
+ $('checks').replaceChildren(...values.map(([a,b])=>{const r=node('div',null,'row');r.append(node('b',a),node('p',b));return r}));
+ $('verdict').classList.toggle('reject',!ok);
+ $('verdictTitle').textContent=ok?'该字段通过样本验证，待人工审核':'拦截当前草案，保留原配置';
+ $('verdictReason').textContent=ok?'工程师还需确认设备版本、量程及采集范围。此处没有审批或下发操作。':variant==='broken'?'请重新取得完整的验收报文和同期仪表读数，不允许跳过校验。':'小端配置与仪表读数不一致。恢复按样本推断，再做独立验证。'
+}
+$('variant').onchange=validateProposal;
+$('engineeringTask').onclick=()=>jump('D05');
+validateProposal();
+const stories=[
+ ['进度落后　/　交付影响待核实','少了 22 台，尚不能确定加班量','三条线的下线记录比同期计划少 22 台。一线占 18 台。缺少提货批次映射，无法算出今天中午应交的数量。','生产进度差额不能直接换算为延期、停机时长或损失金额。'],
+ ['订单复核　/　决策算例','','','新增量为预测值。可比较调拨、赶工和交期协商，由主管决定，系统不自动承诺交期。'],
+ ['计数失效　/　暂停估算','一线计数已过期，当前总量未知','上次核对的 338 台只作历史快照。依赖一线计数的新增量预测暂不可用，二、三线继续展示。','断流代表缺少数据。不能将过期值计为当前产量，也不能推断设备停机。'],
+ ['通信已恢复　/　生产待复核','已收到三帧有效信号，产量仍待核对','通信已恢复，仍需排除计数器清零、重复上报和返工。留存断流前后的读数和实物复核记录。','信号恢复、生产恢复和事件关闭分别记录。当前不得将历史差额自动归零。']
+];
+const steps=[
+ [['请计划员核实提货批次','先核对订单、可用库存及预计新增量，再决定是否安排加班。'],['核对一线的 18 台差额','请线长核对末端实物和台账，确认缺口发生在哪个批次。'],['对齐设备心跳与下线台账','09:42 出现通信中断。检查上游设备与末端计数来源，不按断线时长扣产。']],
+ [['评估调拨与赶工方案','请计划员确认可调拨的合格品及最晚发车时间，再比较加班成本。'],['核对可新增量','核对剩余工时、瓶颈节拍、在制品与终检时间，登记预计完成区间。'],['复算订单与库存分配','校验同一产品、同一时间窗，排除库存重复占用和已交付数量。']],
+ [['暂停依赖一线的交付判断','请班长核实当前实物数量，并明确下一次核对时间。'],['安排线尾实物盘点','保留最后一次可信快照，单列缺失区间，暂缓提交实际完成数。'],['定位计数器数据中断','检查首发时间、接收时钟和共同上游，未验证根因前保留所有原始告警。']],
+ [['等待班长确认下线记录','确认台账与实物一致后，按新的证据重新计算提货缺口。'],['核对计数器与实际下线','检查有无清零回绕、重复件和返工。附核对记录才能确认复产。'],['保留断流段与恢复证据','三帧来自同一轮次且连续有效。核对映射版本，原有缺口不得补画。']]
+];
+function demo(){
+ all('#modes button').forEach((b,i)=>pressed(b,i===mode));all('#roles button').forEach((b,i)=>pressed(b,i===role));
+ let [flag,topic,why,warn]=stories[mode];let [act,desc]=steps[mode][role];
+ $('question').textContent=['早班少了 22 台，要安排加班吗？','中午提货，预计还有多少缺口？','一线计数中断，还能判断交付吗？','通信已恢复，可以确认复产吗？'][mode];
+ $('trial').hidden=mode!==1;
+ const extra=Number($('forecast').value), verified=$('verified').checked;
+ const gap=verified?Math.max(0,40-28-extra):null;
+ $('forecastValue').textContent=extra+' 台';
+ if(mode===1){
+   if(!verified){
+     flag='库存归属待核实　/　暂停试算';topic='暂不能计算本单缺口';
+     why='库存表列有 28 台。尚未核对占用和重复记录，不能把它们计入本单。';
+     act=['请计划员核实分配记录','核对批次和已占用库存','检查分配表的重复记录'][role];
+     desc='核对唯一批号、质量状态与订单归属，确认后再计算。';
+   }else{
+     topic=gap?'提货前预计还需协调 '+gap+' 台':'按当前预测，本单可满足';
+     why='本单剩余需求 40 台，可用合格库存 28 台，提货前预计新增 '+extra+' 台。两项供给已去重，预计缺口为 '+gap+' 台。';
+     if(role===0){
+       act=gap?'评估 '+gap+' 台的调拨与赶工方案':'跟进终检与装车时间';
+       if(!gap)desc='核实新增量按时放行后再确认交付，仍需跟踪实际进度。'
+     }
+     if(role===1)act='复核新增 '+extra+' 台的预测依据';
+   }
+ }
+ $('signal').textContent=flag;$('conclusion').textContent=topic;$('explain').textContent=why;$('warning').textContent=warn;
+ $('owner').textContent=roles[role]+'　/　下一步';$('action').textContent=act;$('why').textContent=desc;
+ const lost=mode>=2;
+ stats('metrics',[['实际 / 计划',lost?'— / 360':'338 / 360'],['达成率',lost?'待核实':'93.9%'],['同期差额',lost?'—':'22 台']]);
+ $('lines').replaceChildren();
+ [102,120,116].forEach((v,i)=>{
+ const bad=lost&&i===0, item=node('div'),title=node('div',null,'line'),bar=node('div',null,'rail'+(bad?' unknown':''));
+ title.append(node('b','焊装'+['一','二','三'][i]+'线'),node('span',bad?'— / 120　待核实':v+' / 120　'+(v===120?'已达计划':'差 '+(120-v)+' 台')));
+ const fill=node('i',null,v===120?'':'low');fill.style.width=bad?'0':v/1.2+'%';bar.append(fill);
+ item.append(title,bar,node('small',[bad?(mode===2?'计数源断流，历史快照不作当前值':'信号恢复，仍待班组确认'):'09:42 起未见新增下线记录','通信曾中断，台账仍达到计划','差额早于 09:56 的温度报警'][i]));$('lines').append(item)
+ });
+ $('asof').textContent=lost?'演练中的异常分支':'截至 10:00';
+ const facts=[
+ [['台账 · 三条线同一口径','102 + 120 + 116 = 338。三条线各计划 120 台。'],['反证 · 二线并未欠产','二线通信曾中断两分多钟，但本班记录了 120 台。'],['资料缺项 · 订单与库存','缺少提货批次、合格状态、库存分配及新增量。']],
+ [['本单剩余需求 · 40 台','只计同一产品、同一截止时间的未交数量。'],verified?['可用库存 · 28 台','已排除冻结、质检未放行及其他订单占用。']:['可用库存 · 待核实','缺少可核对的分配依据。'],['预测新增 · '+extra+' 台',verified?'需协调量取非负值。max(0, 40 − 28 − '+extra+') = '+gap+' 台。':'库存去重未完成，暂停计算。']],
+ [['数据缺口 · 一线','约定心跳超时，无法确定当前有效计数。'],['仍可信 · 二线与三线','两条独立台账仍有效，分别显示 120、116 台。'],['交付预测 · 暂停','缺少提货前可新增的数量，不能沿用之前的估算。']],
+ [['通信 · 3 / 3 帧','同一轮次的三次有效新响应，重复帧不计。'],['产量 · 尚无复核记录','需要断流前后读数、下线记录、实物与返工记录。'],['事件 · 不自动关闭','接手人补足处置说明，班组复核后再归档。']]
+ ];
+ $('proof').replaceChildren(...facts[mode].map(([a,b])=>{const x=node('div',null,'row');x.append(node('b',a),node('p',b));return x}))
+}
+$('forecast').oninput=demo;$('verified').onchange=demo;
+all('#modes button').forEach((b,i)=>b.onclick=()=>{mode=i;demo()});all('#roles button').forEach((b,i)=>b.onclick=()=>{role=i;demo()});
+const ids=new Map(tasks.map(t=>[t[0],t]));
+const deps=t=>t[4]==='-'?[]:t[4].split(',');
+const ready=t=>t[8]==='待办'&&deps(t).every(id=>ids.get(id)[8]==='已验收');
+const days=rows=>rows.reduce((sum,t)=>sum+Number(t[3]),0);
+const key='orangebee.review.09.v1.selection';let chosen=new Set(),onlyReady=false,onlyChosen=false;
+try{chosen=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(id=>ids.has(id)))}catch{}
+let matches=[];
+$('total').textContent=tasks.length;
+for(const [k,name] of waves)$('group').append(new Option(k+' · '+name,k));
+function clear(){onlyReady=false;onlyChosen=false;for(const id of ['q','prio','group'])$(id).value=''}
+function jump(id){clear();draw();pane('work');const item=$(id);if(item){item.open=true;item.scrollIntoView({block:'center'})}}
+function row(t){
+ const [id,pr,owner,eff,dep,title,ok,file,state,proof]=t;
+ const d=node('details',null,'item');d.id=id;
+ const s=node('summary');s.append(node('span',id,'key'),node('span',pr,'rank '+pr.toLowerCase()),node('span',(chosen.has(id)?'✓ ':'')+title),node('span',owner,'sub owner'),node('span',eff+' 人日','sub days'),node('span',ready(t)?'可开始':state==='待办'?'有依赖':state,'sub '+(ready(t)?'good':'wait')));
+ const detail=node('div',null,'detail');
+ const dependency=node('p');dependency.append(node('b','前置任务　'));
+ if(dep==='-')dependency.append('无');for(const k of deps(t)){const a=node('button',k+' · '+ids.get(k)[5]);a.onclick=()=>jump(k);dependency.append(a)}
+ detail.append(dependency);
+ for(const [a,b] of [['验收条件',ok],['交付落点',file],['分工估算',owner+' · '+eff+' 人日'],['仓库进度',state+(proof==='—'?'':' · '+proof)]]){const p=node('p');p.append(node('b',a+'　'),b);detail.append(p)}
+ const pick=node('button',chosen.has(id)?'移出本轮':'加入本轮','major');pick.onclick=()=>{
+ if(chosen.has(id))chosen.delete(id);else chosen.add(id);
+ try{localStorage.setItem(key,JSON.stringify([...chosen]))}catch{$('note').textContent='浏览器未允许本地存储，选择仅在当前页保留。可导出筛选结果。'}
+ draw()
+ };detail.append(pick);d.append(s,detail);return d
+}
+function draw(){
+ const q=$('q').value.trim().toLowerCase(),g=$('group').value,pri=$('prio').value;
+ matches=tasks.filter(t=>t[0].startsWith(g)&&(!pri||pri===t[1])&&(!onlyReady||ready(t))&&(!onlyChosen||chosen.has(t[0]))&&t.join(' ').toLowerCase().includes(q));
+ const open=new Set(all('#board details[open]').map(x=>x.id));
+ $('scope').textContent='当前范围　'+matches.length+' / '+tasks.length+' 项';
+ const picked=tasks.filter(t=>chosen.has(t[0]));const missing=new Set(picked.flatMap(deps).filter(k=>!chosen.has(k)&&ids.get(k)[8]!=='已验收'));
+ stats('counts',[['优先级 P0',matches.filter(t=>t[1]==='P0').length],['预计人日',days(matches)],['可开始',matches.filter(ready).length]]);
+ pressed($('ready'),onlyReady);pressed($('picked'),onlyChosen);
+ $('picked').textContent='仅看本轮 · '+chosen.size;
+ $('matches').textContent='本轮已选 '+picked.length+' 项 · '+days(picked)+' 人日'+(missing.size?'　尚缺直接前置项 '+[...missing].join('、'):'');
+ $('board').replaceChildren();
+ for(const [k,name,gate] of waves){
+ const group=matches.filter(t=>t[0].startsWith(k));if(!group.length)continue;
+ const header=node('div',null,'chapter');header.append(node('h3',k+'　'+name+'　·　'+group.length+' 项'),node('small',gate));$('board').append(header);
+ for(const t of group){const r=row(t);r.open=open.has(t[0]);$('board').append(r)}
+ }
+ if(!matches.length)$('board').append(node('p','暂无匹配任务，请清除筛选或调整条件。','empty'));
+ $('csv').disabled=!matches.length
+}
+$('csv').onclick=()=>{
+ const data=[headings,...matches].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const href=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}));const a=node('a');a.href=href;a.download='橙蜂实施任务-'+matches.length+'项.csv';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000)
+};
+$('goTask').onclick=()=>jump(['A03','E02','B03','E05'][mode]);
+$('q').oninput=draw;$('group').onchange=$('prio').onchange=draw;$('ready').onclick=()=>{onlyReady=!onlyReady;draw()};$('picked').onclick=()=>{onlyChosen=!onlyChosen;draw()};$('reset').onclick=()=>{clear();draw()};
+document.addEventListener('click',e=>{if(!$('more').contains(e.target))$('more').open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('more').open){$('more').open=false;$('more').querySelector('summary').focus()}});
+demo();draw();pane('bot');
+@@BOT_JS@@
+</script>
+</body>
+</html>

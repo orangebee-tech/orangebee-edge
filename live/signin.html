@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self';connect-src 'self';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'">
+<title>橙蜂智能 · 登录现场工作区</title>
+<style>
+/* SHARED */
+*{box-sizing:border-box}
+body{font:15px/1.75 "Segoe UI","Microsoft YaHei UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;background:var(--ob-rail);color:white;padding:0 24px;min-height:64px}
+header img{width:29px;height:39px;object-fit:contain}header b{font:650 18px/1.2 var(--ob-font);letter-spacing:.08em}
+header small{display:block;letter-spacing:.065em;font-size:11px;margin-top:3px;color:var(--ob-dim)}
+main.ob-surface{width:min(432px,calc(100% - 28px));margin:clamp(24px,10vh,108px) auto;padding:clamp(20px,5vw,32px);border-top:3px solid var(--ob-action)}
+h1{font-size:23px;line-height:1.45;margin:0}p,main small{color:var(--ob-muted);font-weight:400}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0}
+.ob-input,.ob-button{display:flex;width:100%;min-height:40px;margin-top:6px}
+#notice{color:var(--ob-bad);min-height:24px;font-size:14px}
+</style></head><body class="ob-sheet">
+<header><img src="/favicon.ico" alt=""><b>橙蜂智能<small>Industrial AI OS</small></b></header>
+<main class="ob-surface"><h1>登录现场工作区</h1><p>使用管理员分配的人员编号和个人访问令牌。登录后可查看当前工程的设备、采集记录和报警。</p>
+<form id="form"><label>人员编号<input class="ob-input" id="account" autocomplete="username" maxlength="40" required></label>
+<label>个人访问令牌<input class="ob-input" id="secret" type="password" spellcheck="false" autocomplete="off" maxlength="64" required></label>
+<button class="ob-button primary" type="submit" id="submit">登录</button><div id="notice" role="alert"></div></form>
+<small>此页面仅连接本机。会话最长 8 小时，停止请求 30 分钟后需重新登录。离岗前请退出账户。</small>
+</main><script>
+const el=id=>document.getElementById(id);
+el('form').onsubmit=async e=>{
+ e.preventDefault();el('submit').disabled=true;
+ try{
+ const reply=await fetch('/access/login',{method:'POST',headers:{'Content-Type':'application/json','X-Edge-Request':'manual'},body:JSON.stringify({id:el('account').value.trim(),token:el('secret').value.trim()})});
+ const data=await reply.json();if(!data.session)throw Error(data.error||'登录失败');
+ sessionStorage.setItem('orangebee.session',data.session);
+ const back=sessionStorage.getItem('orangebee.return')||'/#edge';
+ sessionStorage.removeItem('orangebee.return');
+ location.replace(/^\/(?:bot)?(?:#[\w-]*)?$/.test(back)?back:'/#edge')
+ }catch(e){el('notice').textContent=e.message}
+ finally{el('secret').value='';el('submit').disabled=false}
+}
+</script></body></html>

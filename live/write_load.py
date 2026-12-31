@@ -50,13 +50,17 @@ def run(test, app, parent, plan):
     fields = plan.split(":")
     rate, width, seconds = map(int, fields[:3])
     flags = set(fields[3:])
-    if flags - {"burst", "offline", "level1", "level9", "deep", "large"} or not (
+    if flags - {"burst", "offline", "level1", "level9", "deep", "large","reserve"} or not (
         1 <= rate <= 500000 and 1 <= seconds <= 120 and 1 <= width <= 32
         and rate * seconds <= 3_000_000 and rate * seconds * width <= 25_000_000
     ):
         raise ValueError(plan)
-    if shutil.disk_usage(parent).free < 2 * 1024**3:
-        raise OSError("Keep at least 2 GiB free")
+    # Budget both local and receiver databases, index pages and compaction slack.
+    # Small loopback trials can run from a smaller scratch area.
+    estimate = rate * seconds * (640 + width * 48)
+    budget = 1024**3 + 128 * 1024**2 + min(3 * estimate, 3 * 1024**3)
+    if shutil.disk_usage(parent).free < budget:
+        raise OSError(f"Keep at least {budget // (1024**2) + 1} MiB free for this case")
     out = Path(tempfile.mkdtemp(dir=parent, prefix=plan.replace(":", "-")+"-"))
     # A bound idle socket guarantees a controlled refusal in the offline scenario.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -68,7 +72,7 @@ def run(test, app, parent, plan):
                    OB_CLOUD_PORT=str(port), OB_KEEP_HOURS="24", OB_QUOTA_MIB="512",
                    OB_BLOCK_SECONDS="30", OB_ZLIB_LEVEL="1" if "level1" in flags else "9" if "level9" in flags else "3",
                    LOAD_RATE=str(rate), LOAD_WIDTH=str(width), LOAD_SECONDS=str(seconds),
-                   LOAD_QUEUE="8192" if "deep" in flags else "512",
+                   LOAD_QUEUE="12288" if "reserve" in flags else "8192" if "deep" in flags else "512",
                    LOAD_BATCH="512" if "large" in flags else "128",
                    LOAD_LINK="offline" if "offline" in flags else "online",
                    LOAD_SHAPE="burst" if "burst" in flags else "flat", LOAD_OUTPUT=str(out/"result.json"))
@@ -104,7 +108,7 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--test-bin", type=Path)
     ap.add_argument("--receiver", type=Path)
-    ap.add_argument("cases", nargs="*", help="frames/s:points:seconds[:burst][:offline][:level1|level9][:deep][:large]")
+    ap.add_argument("cases", nargs="*", help="frames/s:points:seconds[:burst][:offline][:level1|level9][:deep][:reserve][:large]")
     args = ap.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     test = args.test_bin.resolve() if args.test_bin else test_binary()

@@ -1,0 +1,30 @@
+{
+  "id": "DEMO-AM-20261230-v1",
+  "synthetic": true,
+  "planVersion": "S1",
+  "product": "DEMO-A",
+  "unit": "台",
+  "start": "2026-12-30T08:00:00+08:00",
+  "cutoff": "2026-12-30T10:00:00+08:00",
+  "ledger": {
+    "id": "C1",
+    "source": "独立下线台账",
+    "asOf": "2026-12-30T10:00:00+08:00",
+    "receivedAt": "2026-12-30T10:00:03+08:00",
+    "lines": [
+      {"line": 1, "name": "焊装一线", "lot": "AM-01", "counter": "EXIT-01", "target": 120, "opening": 500, "closing": 602},
+      {"line": 2, "name": "焊装二线", "lot": "AM-02", "counter": "EXIT-02", "target": 120, "opening": 200, "closing": 320},
+      {"line": 3, "name": "焊装三线", "lot": "AM-03", "counter": "EXIT-03", "target": 120, "opening": 840, "closing": 956}
+    ]
+  },
+  "events": [
+    {"id":"R-6501","event":1024,"line":1,"k":0,"node":2,"type":"通信中断","detail":"心跳超时","receivedAt":"2026-12-30T09:42:00.000+08:00","sourceAt":null},
+    {"id":"R-6502","event":1024,"line":1,"k":1,"node":2,"type":"通信中断","detail":"心跳超时","receivedAt":"2026-12-30T09:42:00.164+08:00","sourceAt":null},
+    {"id":"R-6503","event":1024,"line":1,"k":2,"node":2,"type":"通信中断","detail":"心跳超时","receivedAt":"2026-12-30T09:42:00.470+08:00","sourceAt":null},
+    {"id":"R-6504","event":1024,"line":1,"k":3,"node":2,"type":"通信中断","detail":"心跳超时","receivedAt":"2026-12-30T09:42:00.780+08:00","sourceAt":null},
+    {"id":"R-6505","event":1025,"line":3,"k":1,"node":4,"type":"温度越限","detail":"85.6 °C ＞ 80 °C","receivedAt":"2026-12-30T09:56:00.000+08:00","sourceAt":"2026-12-30T09:55:59.940+08:00"}
+  ],
+  "order": {"id":"DEMO-O40","product":"DEMO-A","due":"2026-12-30T12:00:00+08:00","remaining":40},
+  "allocations": [{"lot":"STOCK-28","order":"DEMO-O40","product":"DEMO-A","released":true,"qty":28}],
+  "forecast": {"lot":"FUTURE-08","order":"DEMO-O40","line":1,"product":"DEMO-A","estimated":8,"by":"2026-12-30T11:50:00+08:00"}
+}

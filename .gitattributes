@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cmd -text whitespace=blank-at-eol,cr-at-eol
+*.csv -text
+*.png binary
+*.pdf binary
+*.xlsx binary
+live/openui/parser.min.js linguist-generated -whitespace

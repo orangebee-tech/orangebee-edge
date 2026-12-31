@@ -1,0 +1,261 @@
+/* The warm accent marks actions and plan ticks. Green is reserved for measured values. */
+#bot{--ink:#1b2a36;--sub:#637484;--line:#dfe6ea;--green:#106e60;--soft:#edf3f6;--hot:#a44014;--accent:#bd4c1a;--width:1060px;--side:clamp(290px,21vw,380px);--pad:clamp(22px,3vw,58px);grid-template-columns:clamp(210px,14vw,248px) minmax(0,1fr) var(--side);background:#f4f6f8;font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+#bot .obStage{background:#f6f8fa}
+#obRail{background:#202c36;color:#fff;border:0;padding:0 14px 14px;scrollbar-width:thin;scrollbar-color:#455563 transparent}
+#bot .obBrand{min-height:85px;padding-left:9px;gap:12px}
+#bot .obBrand img{width:32px;height:42px}
+#bot .obBrand b{font-size:20px;line-height:1.25;letter-spacing:.08em}
+#bot .obBrand small{display:block;font-size:11px;letter-spacing:.065em;color:#b8c6d1;font-weight:500;margin-top:4px}
+#bot #obRail :is(button,a){color:#d4dfe5;font-size:14px;border-radius:6px;padding:10px 15px;gap:14px;min-height:40px}
+#bot #obRail :is(button,a):hover,#bot #obRail .obCurrent{color:white;background:#354450}
+#bot #obRail #obClear{background:#34434f;color:white;border:1px solid #495b68;box-shadow:none;margin:3px 0 6px;height:42px;justify-content:center;border-radius:6px}
+#bot #obRail #obClear:hover{background:#445461}
+#bot #obRail #obClear svg{color:#ff9962}
+#bot #obRail .obCap{display:block;color:#9aadb9;margin:21px 14px 7px;font-size:12px;letter-spacing:.08em}
+#bot #obRail #obOverview{color:#ffac7e;background:#423b37}
+#obTools{border:0;padding:0}
+#obTools a svg:last-child{margin-left:auto;opacity:.5;width:14px;transform:rotate(-45deg)}
+#bot .obStatus{border-top:1px solid #41505b;color:#b4c3cf;padding:18px 10px 5px}
+#bot .obStatus i,#bot .obDevice i{background:#46b096}
+#bot.obLost .obStatus i{background:#fc8754}
+#bot .obHead{background:#fff;height:68px;border-bottom:1px solid var(--line);padding:0 var(--pad);gap:14px}
+#bot h1{font-size:18px}
+#bot #obEnv{border:0;border-radius:4px;background:#f1f4f6;color:#526574;font-size:12px;padding:3px 9px}
+#bot .obActions{display:flex;gap:8px}
+#bot #obClock,#bot .obSideBtn{font-size:13px;border:1px solid var(--line);border-radius:6px;color:#475b69;white-space:nowrap;padding:7px 11px}
+#bot .obSideBtn,#bot .obSideClose,.obSideShade{display:none}
+#obFeed{padding:0 max(var(--pad),calc((100% - var(--width))/2)) 15px;scrollbar-gutter:stable both-edges;scrollbar-color:#cdd7de transparent}
+#bot #obHome{padding-top:clamp(22px,3vh,44px)}
+#bot .obHero{display:flex;align-items:center;justify-content:space-between;position:relative;gap:16px;min-height:130px;padding:24px clamp(21px,2.2vw,36px);background:#e9eff2;border:1px solid #dce5e9;border-radius:12px 12px 0 0;overflow:hidden;isolation:isolate}
+#bot .obHero>svg{position:absolute;right:0;bottom:0;width:min(45%,385px);height:100%;z-index:-1}
+#bot .obHeadline{width:63%}
+#bot .obHeadline small{font-size:13px;color:#506776;letter-spacing:.04em}
+#bot .obHeadline h2{font-size:clamp(21px,1.68vw,31px);line-height:1.4;margin:6px 0;font-weight:650;letter-spacing:.01em}
+#bot .obHeadline p{font-size:14px;color:#495c6b}
+#bot .obOverviewCard,#bot .obReport,#bot .obCard{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 2px 3px #132f4104}
+#bot .obOverviewCard{border-top:0;border-radius:0 0 12px 12px}
+#bot .obOverviewHead,#bot .obSideTitle,#bot .obLiveFoot,#bot .obSideListTitle,#bot .obLineName,#bot .obChartHeader,#bot .obReport>summary{display:flex;align-items:center;gap:10px}
+#bot .obOverviewHead{padding:13px clamp(18px,2vw,32px);border-bottom:1px solid #e9eef1}
+#bot :is(.obOverviewHead,.obSideTitle) h2{display:flex;align-items:center;gap:10px;font-size:16px;white-space:nowrap}
+#bot :is(.obOverviewHead,.obSideTitle) h2 svg{color:var(--accent)}
+#bot :is(.obOverviewHead,.obSideListTitle) a,#bot .obLiveFoot button{color:#345a75;margin-left:auto;white-space:nowrap;font-size:13px;padding:5px 0 5px 8px;gap:5px}
+#bot .obOverviewHead select{border:1px solid var(--line);padding:4px;border-radius:4px;min-width:0;max-width:42%;color:#435562}
+#bot .obLiveProgress{padding:19px clamp(18px,2vw,32px) 13px}
+#bot .obLineName{flex-wrap:wrap;gap:6px 12px;font-size:15px;overflow-wrap:anywhere}
+#bot .obLineName span{font-size:13px;color:var(--sub)}
+#bot .obLineName em{font:normal 12px/1.6 "Microsoft YaHei UI",sans-serif;background:#e4f4ee;color:#0e6655;padding:2px 9px;border-radius:4px;margin-left:auto}
+#bot .obLineName .warn,#bot .obReason{background:#fff0e5;color:var(--hot)}
+#bot .obReason{font-size:13px;padding:8px 12px}
+#bot .obNumbers,#bot .obMiniStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:20px 0 16px}
+#bot .obValue{min-width:0;font-size:13px;color:#617382}
+#bot .obValue+.obValue{border-left:1px solid #e4e9ee;padding-left:clamp(12px,2.6vw,49px)}
+#bot .obValue strong{display:block;font:600 clamp(25px,2.2vw,38px)/1.2 "Segoe UI",sans-serif;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere;margin-top:5px}
+#bot .obValue strong small{margin-left:6px;font:400 14px "Microsoft YaHei UI",sans-serif;color:#607587}
+#bot .obValue.big strong,#bot .obValue.good strong{color:#0c7668}
+#bot .obLiveBand,#bot .obTrack{height:9px;background:#e8edf1;border-radius:2px;position:relative;margin:18px 0;overflow:visible}
+#bot .obLiveBand i,#bot .obTrack i{display:block;height:100%;background:#138777;border-radius:2px}
+#bot :is(.obLiveBand,.obTrack) b{position:absolute;top:-3px;height:calc(100% + 6px);border-right:2px solid #e46a2b;transform:translateX(-1px)}
+#bot .obLiveFoot{justify-content:space-between;color:var(--sub);font-size:14px;flex-wrap:wrap;border-top:1px solid #e8edf0;padding-top:9px}
+#bot .obLiveFoot small{font-size:12px}
+#bot .obLiveFoot button{border:1px solid #dbe3e8;padding:5px 11px;gap:8px;border-radius:5px}
+#bot .obLineChart{margin:22px 0 14px}
+#bot .obChartHeader{gap:20px;font-size:14px}
+#bot .obChartHeader b{margin-right:auto}
+#bot .obChartHeader span{color:#556879;font-size:12px;display:flex;align-items:center;gap:7px}
+#bot .obChartHeader span:before{content:"";width:22px;border-top:3px solid #128473}
+#bot .obChartHeader span:last-child:before{border-top:2px dashed #e17534}
+#bot .obChartLane{display:flex;height:clamp(80px,11vh,132px);margin-top:6px}
+#bot .obChartLane svg{width:0;flex:1;height:100%;overflow:visible;fill:none}
+#bot .obChartLane path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#bot .obChartLane .grid{stroke:#e4eaee}
+#bot .obChartLane .actual{stroke:#128473;stroke-width:3.5px}
+#bot .obChartLane .due{stroke:#ec793a;stroke-dasharray:5 6;stroke-width:2}
+#bot .obChartAxis{width:46px;position:relative}
+#bot .obChartAxis small,#bot .obChartTimes{font:12px/1.4 Consolas,monospace;color:#6c7f8e}
+#bot .obChartAxis small{position:absolute;right:12px;transform:translateY(-50%)}
+#bot .obChartTimes{margin:4px 0 0 46px;display:flex;justify-content:space-between}
+#bot .obPlanEmpty{padding:10px 0 15px}
+#bot .obPlanEmpty strong{font-size:18px}
+#bot .obPlanEmpty p{margin:10px 0;color:var(--sub);font-size:14px}
+#bot .obPlanEmpty a{padding:6px 0;color:var(--green);font-weight:600}
+#bot .obLiveSide{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:white;overflow-y:auto;scrollbar-width:thin}
+#bot .obSideTitle{min-height:68px;border-bottom:1px solid var(--line);padding:0 22px}
+#bot .obSideTitle small{margin-left:auto;font:13px Consolas,monospace;color:#637581;display:flex;align-items:center;gap:8px}
+#bot .obSideTitle small:before,#bot .obDevice i{content:"";width:7px;height:7px;border-radius:50%;background:#168774;flex:none}
+#bot.obLost .obSideTitle small:before{background:#b4461d}
+#bot .obEquip{padding:21px 22px 20px}
+#bot .obMiniStats{grid-template-columns:repeat(3,1fr);margin:0 0 14px}
+#bot .obMiniStats strong{font-size:25px}
+#bot .obMiniStats .obValue+.obValue{padding-left:20%}
+#bot .obMiniStats .warn strong,#bot .obAlarmLive.warn b{color:var(--hot)}
+#bot .obStrip{display:flex;gap:4px}
+#bot .obStrip i{display:block;flex:1;height:12px;border-radius:2px;background:#439d8c}
+#bot .obStrip i.warn,#bot .obDevice.warn i{background:#df7938}
+#bot .obStrip i.idle,#bot .obDevice.idle i{background:#c2cbd3}
+#bot .obAlarmLive a{display:flex;gap:12px;margin:0 20px 21px;padding:12px 14px;color:#446272;background:#f2f6f8}
+#bot .obAlarmLive a:hover{background:#e5edf1}
+#bot .obAlarmLive.warn a{background:#fff1e6}
+#bot .obAlarmLive a>svg:last-child{margin-left:auto}
+#bot .obAlarmTitle small{display:block;margin-top:4px;color:#617483}
+#bot .obSideListTitle{border-top:1px solid var(--line);padding:14px 22px 8px}
+#bot .obFilters{display:flex;margin:0 20px 10px;background:#eff3f6;border-radius:6px;padding:3px}
+#bot .obFilters button{justify-content:center;flex:1;padding:5px 0;border-radius:4px;font-size:13px;color:var(--sub)}
+#bot .obFilters [aria-pressed=true]{background:white;color:#223749;box-shadow:0 1px 3px #1c3f531c;font-weight:600}
+#bot .obDevices{padding:0 21px 20px}
+#bot .obDevice{display:flex;align-items:center;gap:10px;height:clamp(42px,5vh,56px);font-size:14px;border-bottom:1px solid #edf0f3}
+#bot .obDevice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bot .obDevice small{margin-left:auto;color:#327868;font-size:12px;white-space:nowrap}
+#bot .obDevice.warn small{color:#b44a1e}
+#bot .obDevice.idle small,#bot .obQuiet{color:var(--sub)}
+#bot .obQuiet{font-size:13px;padding:25px 0;text-align:center}
+#bot .obMsg{margin:20px 0}
+#bot .obMsg.obDaily{display:block;margin:14px 0}
+#bot .obReport>summary{list-style:none;padding:15px 20px;cursor:pointer;font-size:14px}
+#bot .obReport>summary svg:first-child{color:#cb5c24}
+#bot .obReport>summary small{color:var(--sub);margin-left:auto;font-size:12px}
+#bot .obReport[open]>summary svg:last-child{transform:rotate(90deg)}
+#bot .obReport .obBody{padding:0 22px 16px;border-top:1px solid var(--line)}
+#bot .obReport .obBy{display:none}
+#bot .obDaily .obText p:first-child{font-size:16px}
+#bot .obCard{margin-top:13px;box-shadow:none}
+#bot .obTrack{height:7px;margin:13px 0 9px}
+#bot .obMetric.short strong{color:var(--ink)}
+#bot .obMine p{color:#243e50;background:#e1ebf3}
+#bot .obRich{white-space:normal}
+#bot .obRich :is(p,h3,ul,ol,blockquote,pre){margin:9px 0}
+#bot .obRich h3{font-size:17px;line-height:1.55}
+#bot .obRich :is(ul,ol){padding-left:1.5em}
+#bot .obRich li{margin:.25em 0}
+#bot .obRich :is(code,pre){background:#e9eef2;font:14px/1.65 Consolas,monospace;border-radius:5px;padding:2px 4px}
+#bot .obRich pre{overflow:auto;padding:12px}
+#bot .obRich blockquote{border-left:3px solid #c1cfd8;padding-left:15px;color:#4a5c69}
+#bot .obRich hr{border:0;border-top:1px solid var(--line)}
+#bot .obTable{overflow:auto}
+#bot .obTable table{border-collapse:collapse;width:100%;font-size:14px;background:white}
+#bot .obTable :is(th,td){text-align:left;border:1px solid var(--line);padding:8px 13px;min-width:90px}
+#bot .obTable th{background:#eaf0f4}
+#bot .obReplyActions{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 15px;margin-top:10px}
+#bot .obReplyActions :is(button,a,summary){font-size:13px;gap:6px;padding:4px 0;color:#4a6477;margin:0;list-style:none}
+#bot .obReplyActions .obIcon{width:15px;height:15px}
+#bot .obReplyActions details{margin:0}
+#bot .obReplyActions details[open]{order:2;flex-basis:100%}
+#bot .obDock{width:min(calc(100% - var(--pad) * 2 - 20px),var(--width));padding:12px 0 20px}
+#bot #obForm{border:1px solid #c5d0da;box-shadow:0 4px 18px #1e3f580a;border-radius:12px;padding:15px 17px}
+#bot #obForm:focus-within{border-color:#6c859a;box-shadow:0 0 0 3px #3d6a8714}
+#bot #obSuggestions button{background:#fff;border:1px solid #d7e0e6;border-radius:6px;padding:7px 14px;color:#3d5466}
+#bot #obSuggestions button:hover{border-color:#8ca8ba}
+#bot #obModel{background:#edf2f6;color:#31556e;border-radius:5px}
+#bot #obSend,#bot .obStrong{background:#bd4c1a;border-radius:7px}
+#bot #obSend:not(:disabled):hover,#bot .obStrong:hover{background:#9d3d12}
+@media(max-width:1230px){
+ #bot{grid-template-columns:210px minmax(0,1fr)}
+ #bot .obLiveSide{display:none;position:fixed;right:0;inset-block:0;z-index:6;width:min(360px,92%);box-shadow:-10px 0 32px #13263815}
+ #bot .obSideBtn,#bot .obSideClose,#bot.obPeek .obLiveSide{display:flex}
+ #bot.obPeek .obSideShade{display:block;position:fixed;inset:0;background:#13263852;z-index:5}
+}
+@media(max-width:900px){
+ #bot{display:block}
+ #bot #obRail{position:fixed}
+ #bot #obRail #obHide{color:white;padding:6px}
+ #bot .obHead{padding-inline:14px}
+}
+@media(max-height:850px){
+ #bot .obHero{min-height:106px;padding-block:14px}
+ #bot #obHome{padding-top:15px}
+ #bot .obDock{padding-block:7px 13px}
+ #bot .obLiveProgress{padding-block:12px}
+ #bot .obNumbers{margin:10px 0}
+ #bot .obLineChart{margin:14px 0 9px}
+ #bot .obChartLane{height:72px}
+ #bot .obHead,#bot .obSideTitle{min-height:56px;height:56px}
+}
+@media(max-width:640px){
+ #bot{--pad:10px}
+ #bot .obHead{gap:6px;padding:0 9px;height:56px}
+ #bot #obClock,#bot .obSideBtn{padding:6px;font-size:12px;gap:4px}
+ #bot #obClock svg{display:none}
+ #bot .obActions{gap:4px}
+ #bot .obSideBtn{font-size:0;gap:0}
+ #bot .obSideBtn svg{height:16px}
+ #bot #obEnv{font-size:11px;padding:1px 4px}
+ #bot #obHome{padding-top:12px}
+ #obFeed{scrollbar-gutter:auto;padding:0 12px 12px}
+ #bot .obHero{padding:13px 14px;min-height:105px}
+ #bot .obHero>svg{right:-17px;bottom:-7px;width:46%}
+ #bot .obHeadline{width:71%}
+ #bot .obHeadline small{font-size:11px}
+ #bot .obHeadline h2{font-size:18px}
+ #bot .obHeadline p{font-size:12px}
+ #bot .obOverviewHead{padding:9px 13px}
+ #bot .obOverviewHead h2{font-size:15px;gap:5px}
+ #bot .obOverviewHead select{max-width:30%}
+ #bot .obLiveProgress{padding:13px}
+ #bot .obLineName{font-size:14px;gap:3px 8px}
+ #bot .obLineName span{order:3;width:100%;font-size:12px}
+ #bot .obNumbers{margin:14px 0}
+ #bot .obValue{font-size:12px}
+ #bot .obNumbers .obValue+.obValue{padding-left:8px}
+ #bot .obNumbers strong{font-size:22px}
+ #bot .obNumbers strong small{font-size:11px;margin-left:2px}
+ #bot .obLiveBand{margin:13px 0}
+ #bot .obChartHeader{gap:12px;font-size:13px}
+ #bot .obChartTimes span:nth-child(even){display:none}
+ #bot .obChartAxis{width:31px}
+ #bot .obChartAxis small{right:7px}
+ #bot .obChartTimes{margin-left:31px}
+ #bot .obLiveFoot{gap:5px}
+ #bot .obLiveFoot small{font-size:11px}
+ #bot .obLiveFoot button{font-size:12px;padding:5px 6px}
+ #bot .obReport>summary{font-size:13px;gap:6px;padding:11px 12px}
+ #bot .obReport>summary small{font-size:11px}
+ #bot .obReport .obBody{padding:0 13px 14px}
+ #bot .obDock{width:calc(100% - 24px);padding:7px 0 max(10px,env(safe-area-inset-bottom))}
+ #bot #obForm{padding:12px}
+ #bot #obSuggestions button{font-size:12px;padding:7px 11px}
+ #bot #obModeHint{font-size:11px}
+ #bot .obReplyActions{gap:7px 12px}
+}
+@media(max-width:365px){#bot #obEnv{display:none}#bot .obLineName span{display:none}#bot .obHeadline{width:80%}#bot .obHero>svg{opacity:.48}}
+#bot #obLiveSide .obDevice{display:flex;width:100%;padding:0;border-radius:0;gap:8px;border-bottom:1px solid #e7edf1}
+#bot #obLiveSide .obDevice:hover,#bot #obLiveSide .obDevice[aria-expanded=true]{background:#f2f6f9}
+#bot .obDevice .obIcon{width:13px;opacity:.6}
+#bot .obDevice[aria-expanded=true] .obIcon{transform:rotate(90deg)}
+#bot .obPoints{background:#f1f5f8;padding:10px 13px 12px;border-radius:0 0 8px 8px}
+#bot .obPoint{display:flex;gap:8px;justify-content:space-between;font-size:13px;color:#4f6271;padding:3px;overflow-wrap:anywhere}
+#bot .obPoint b{font-weight:600;color:var(--ink)}
+#bot .obPoints small{display:block;margin:7px 3px 0;color:var(--sub)}
+#bot.obTalking #obHome,#bot .obBackHome{display:none}
+#bot.obTalking .obBackHome{display:flex;color:#47677c;font-size:13px;padding:5px;gap:6px}
+#bot.obTalking #obRail #obOverview{background:none;color:#d4dfe5}
+#bot.obTalking .obMsg:first-child{margin-top:25px}
+#bot #obRail #obOverview:hover{background:#3c4d5c;color:white}
+#bot .obRich{overflow-wrap:anywhere}
+#bot .obDaily .obNext{font-size:13px}
+#bot .obBody>.obLink{display:inline-flex;gap:4px}
+#bot .obStatus{margin-top:12px}
+#bot .obGrow{min-height:0}
+#bot .obLiveSide{scrollbar-gutter:stable}
+@media(max-height:930px) and (min-width:641px){
+ #bot .obHero{padding-block:14px;min-height:106px}
+ #bot #obHome{padding-top:18px}
+ #bot .obNumbers{margin:12px 0}
+ #bot .obLineChart{margin:14px 0 10px}
+ #bot .obChartLane{height:clamp(62px,9.5vh,90px)}
+ #bot .obOverviewHead{padding-block:10px}
+ #bot .obLiveProgress{padding-block:12px}
+ #bot .obReport>summary{padding-block:11px}
+ #bot .obDevice{height:clamp(36px,4.45vh,48px)}
+ #bot #obRail .obCap{margin-top:15px}
+ #bot .obBrand{min-height:74px}
+}
+@media(max-width:640px){
+ #bot .obHero{padding:14px}
+ #bot .obHeadline p{font-size:11.5px}
+ #bot.obTalking #obEnv{display:none}
+ #bot .obBackHome .obIcon{display:none}
+ #bot .obDevice{height:43px}
+ #bot .obLiveSide{scrollbar-gutter:auto}
+ #bot .obHeadline{width:72%}
+ #bot .obCardHead small{font-size:12px}
+ #bot .obLineName em{margin-left:0}
+}

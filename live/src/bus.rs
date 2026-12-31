@@ -32,6 +32,7 @@ pub struct Device {
     pub bench: bool,
     pub path: String,
     pub wire: Option<Frame>,
+    pub plan: Option<std::sync::Arc<crate::field::Plan>>,
 }
 fn num(v: &Value, key: &str, lo: u64, hi: u64) -> R<u64> {
     v[key]
@@ -96,6 +97,7 @@ impl Device {
                 path: String::new(),
                 points,
                 wire: Some(spec),
+                plan: None,
             };
             d.wire.as_ref().unwrap().validate(&d.fields())?;
             return Ok(d);
@@ -238,6 +240,7 @@ impl Device {
         }
         Ok(Self {
             wire: None,
+            plan: None,
             path,
             name,
             addr,
@@ -264,6 +267,9 @@ impl Device {
             .collect()
     }
     pub fn public(&self) -> Value {
+        if let Some(p) = &self.plan {
+            return p.profile.clone();
+        }
         if let Some(f) = &self.wire {
             return json!({"protocol":"tcp-frame","name":self.name,"endpoint":self.addr.to_string(),"bench":self.bench,
             "period_ms":self.interval,"size":f.size,"header":crate::forge::hex(&f.prefix),"checksum":f.check,
@@ -282,6 +288,14 @@ impl Device {
         [a, b, 0, 0, 0, 6, self.station, self.fc, x, y, c, d]
     }
     pub fn decode(&self, frame: &[u8], tx: u16) -> R<Vec<Option<f64>>> {
+        self.decode_sample(frame, tx, None)
+    }
+    pub fn decode_sample(
+        &self,
+        frame: &[u8],
+        tx: u16,
+        mut raw_out: Option<&mut Vec<Option<f64>>>,
+    ) -> R<Vec<Option<f64>>> {
         if frame.len() < 9
             || frame[..2] != tx.to_be_bytes()
             || frame[2..4] != [0, 0]
@@ -308,9 +322,16 @@ impl Device {
             .points
             .iter()
             .map(|p| {
+                if let Some(dst) = &mut raw_out {
+                    dst.push(None);
+                }
                 if self.fc <= 2 {
                     let bit = (p.offset - self.start) as usize;
-                    return Some(((frame[9 + bit / 8] >> (bit % 8)) & 1) as f64);
+                    let raw = ((frame[9 + bit / 8] >> (bit % 8)) & 1) as f64;
+                    if let Some(dst) = &mut raw_out {
+                        *dst.last_mut().unwrap() = Some(raw)
+                    }
+                    return Some(raw);
                 }
                 let i = 9 + 2 * (p.offset - self.start) as usize;
                 let mut b = [0u8; 4];
@@ -331,6 +352,9 @@ impl Device {
                     },
                     _ => return None,
                 };
+                if let Some(dst) = &mut raw_out {
+                    *dst.last_mut().unwrap() = raw.is_finite().then_some(raw)
+                }
                 let value = raw * p.scale + p.bias;
                 value.is_finite().then_some(value)
             })
@@ -360,29 +384,34 @@ impl Device {
             return f.receive(self.addr, &self.fields(), WAIT);
         }
         if self.fc == 0 {
-            let client: ureq::Agent = ureq::Agent::config_builder()
-                .timeout_global(Some(WAIT))
-                .proxy(None)
-                .max_redirects(0)
-                .build()
-                .into();
-            let mut r = client
-                .get(format!("http://{}{}", self.addr, self.path))
-                .header("Accept", "application/json")
-                .call()
-                .map_err(|_| "HTTP 请求失败，检查地址和路径")?;
-            if r.status() != 200 {
-                return Err(format!("HTTP {}，已拒绝跳转或非正常响应", r.status()));
-            }
-            let buf = r
-                .body_mut()
-                .with_config()
-                .limit(65536)
-                .read_to_vec()
-                .map_err(|_| "HTTP 响应超时或超过 64 KiB")?;
-            let obj = serde_json::from_slice(&buf).map_err(|_| "响应不是有效 JSON")?;
-            return Ok(self.from_json(&obj));
+            return Ok(self.from_json(&self.http()?));
         }
+        self.decode(&self.modbus(socket, tx)?, tx)
+    }
+    pub fn http(&self) -> R<Value> {
+        let client: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(WAIT))
+            .proxy(None)
+            .max_redirects(0)
+            .build()
+            .into();
+        let mut r = client
+            .get(format!("http://{}{}", self.addr, self.path))
+            .header("Accept", "application/json")
+            .call()
+            .map_err(|_| "HTTP 请求失败，检查地址和路径")?;
+        if r.status() != 200 {
+            return Err(format!("HTTP {}，已拒绝跳转或非正常响应", r.status()));
+        }
+        let buf = r
+            .body_mut()
+            .with_config()
+            .limit(65536)
+            .read_to_vec()
+            .map_err(|_| "HTTP 响应超时或超过 64 KiB")?;
+        serde_json::from_slice(&buf).map_err(|_| "响应不是有效 JSON".into())
+    }
+    pub fn modbus(&self, socket: &mut Option<TcpStream>, tx: u16) -> R<Vec<u8>> {
         let start = Instant::now();
         if socket.is_none() {
             let s = TcpStream::connect_timeout(&self.addr.into(), WAIT)
@@ -413,7 +442,7 @@ impl Device {
                 }
             }
         }
-        self.decode(&frame[..len], tx)
+        Ok(frame[..len].to_vec())
     }
 }
 #[cfg(test)]

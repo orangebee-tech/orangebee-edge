@@ -1,8 +1,68 @@
 # OrangeBee Industrial AI OS · OrangeBee Edge
 
+## 0.10.0-pilot.9 · 采集复盘与独立工作台
+
+从「实时监控 → 设备状态 → 采集复盘」查看最近一次跳号、接收超限或时钟倒退。多条依据来自同一帧时只计一次。参见[更新日志](CHANGELOG.md)、[复盘说明](live/REPLAY.md)和[本机验证](live/qa/RESULTS.md)。
+
+| 产品 | 本机试用入口 | 职责 |
+| --- | --- | --- |
+| OrangeBee Edge | `Start-Preview.cmd` · 7481 | 只读接入、质量、归档与事件记录 |
+| [OrangeBee View](https://github.com/orangebee-tech/orangebee-view) | `Start-View.cmd` · 7482 | 实时读数、生产进度、差额与交班 |
+| [OrangeBee Alarm](https://github.com/orangebee-tech/orangebee-alarm) | `Start-Alarm.cmd` · 7483 | 待接手、处置、恢复复核与人工关闭 |
+
+每个仓库可独立构建。Edge 保留已有的一体化入口。先运行本机模拟版，核对设备和只读范围后再启动采集。独立模拟联调不需要模型或真实工厂。详见[三应用联调](live/qa/README.md#三个独立程序联调)。
+
+## 0.10.0-pilot.8 · 工作台交互与工位绑定
+
+四个模块与工厂助手使用统一的圆角控件。工作台右上角「使用指南」可调整切换方式。数字孪生按产线顺序展示工位，标出重复采集组，支持撤销与跨页签继续编辑。详见[操作说明](live/EXPERIENCE.md)和[组件规范](live/DESIGN-SYSTEM.md)。
+
+## 0.10.0-pilot.7 · 固定工作台导航
+
+在「设备接入」选择「接入总览」「添加设备」或「设备工程」。打开点表管理时，当前页签仍是「设备工程」。在「实时监控 → 设备状态」可进一步查看采集复盘和边云同步。四个模块的页签位置固定，工厂助手与工作台在同一浏览器页切换。参见[操作路径](live/EXPERIENCE.md)。
+
+## 0.10.0-pilot.6 · 上传协议，生成并调试
+
+运行服务后进入「设备接入 → 添加设备」。拖入[液压检测仪手册](live/examples/modbus-manual.pdf)、[寄存器表](live/examples/registers.xlsx)或[拧紧控制器报文](live/examples/fastener.json)。本机生成只读配置，逐项复算样本。可用原始报文复测，导出可复用的协议和调试记录。支持 Modbus TCP、Modbus RTU 与每次连接接收一帧的 TCP 定长设备。覆盖范围、限制与操作见[协议文件接入](live/PROTOCOL-IMPORT.md)。
+
+本机模拟环境可追加样本设备。导入与调试不会启动现场采集。确认工程差异并单独授权后才能开始读取。样本匹配不代表现场准确率。
+
+## 0.10.0-pilot.5 · 工业界面与读数核查
+
+工厂助手与四个模块采用同一套[组件规范](live/DESIGN-SYSTEM.md)。本机演示支持四台设备共 17 项读数，助手按设备汇总，可展开每组读数。待核查、未采集、持续更新和上次核对分别呈现。演练数据不能用于判断真实工厂的准确率或运行时长。
+
+运行 `node live/build.cjs` 后可用浏览器打开 `target/OrangeBee-Components.html`。Windows 试点包提供同一页 `UI-GUIDE.html`。
+
+## 0.10.0-pilot.4 · 设备接入与实时监控
+
+打开「设备接入」看设备有没有持续更新，打开「实时监控 → 实时读数」看每项读数和核对结果。中断或过期的值显示为「—」。只有当时与独立参照比过的样本才会显示核对结果。点击「查看依据」可了解近期中断和保存情况。
+
+添加设备从已有表格、设备手册、设备地址或橙蜂工程文件开始。上传协议在「添加设备」里，诊断和部署在「设备工程」里。
+
+Windows x64 试点包解压后双击 `Start-FieldDemo.cmd` 进入本机四台设备演示，或运行 `Start-Field.cmd` 创建空白现场工程。从点表、手册或已授权的现有数据源起步，查看只读范围、请求预算、原始数据、时间和质量，逐点留下参照读数。可导出交付检查、回退工程版本和离线恢复。工程部署后默认暂停。
+
+保留 pilot.3 的修复，解决了多组停采时同一连接可能启动下一组轮询的问题。选中组统一切换，旧轮询即使在重启后返回也不会成为新读数。接入详情标出仍在结束的轮询，单组详情保留本进程因停采取消的轮询次数。参看 [停采与重启说明](live/FIELD.md)。
+
+单点历史读取加速和保留容量预警继续可用。部署运维根据实际提交到本地的压缩块估算需求。默认保留目标 24 小时，实际用量受设备变化、采样周期、确认积压和磁盘空间影响。出现漏存时先对账，不再外推容量。
+
+[操作和协议范围](live/FIELD.md) · [复测步骤](live/qa/README.md) · [结果与边界](live/qa/RESULTS.md) · [实施清单](design/product/TASKS.md)
+
+以下版本说明对应原有工作台和各自的交付包。0.10 试点包使用上方的独立入口，不包含模型权重或早期版全部启动脚本。
+
+## 流式工厂助手
+
+Windows 包解压后双击 `Start-Bot.cmd`，通过 [工厂助手](live/BOT.md) 选择智谱 GLM-5.3 或已安装的本机 Qwen3。云端问答仅供本机模拟测试台。生产证据由 Rust 计算，通过 OpenUI 卡片显示。正式问答不会调用演练脚本。
+
+## 0.9.0-dev.1 · OrangeBee View 与 OrangeBee Alarm
+
+在 Rust 采集服务中选择累计计数器，按节拍比较目标与实际。断流时隐藏实时差额，恢复后可核对样本。报警支持三帧恢复复核、规则试算、接手和跨重启记录。Windows 本机版运行 `live/Start-View-Alarm.cmd`。[联调说明与限制](live/OPERATIONS.md)
+
+## OrangeBee View × OrangeBee Alarm · 设计评审
+
+[实时监控与报警管理设计、验收和复现说明](design/operations/README.md) 包含独立离线原型。以焊装早班为例，从产量差额进入异常证据、接手处置、恢复复核和交班摘要。使用模拟数据，Rust 规则通过 WebAssembly 在本机运行。该原型独立于现有采集服务。
+
 ## Industrial AI OS 0.8 · 边云同步
 
-在「实时监控 → 边云同步」查看 Edge 顺序归档、压缩、离线积压和接收端确认。Windows 本机联调版用 `Start-EdgeCloud.cmd` 启动两个 Rust 进程，在回环地址运行独立接收服务。已确认数据在 Edge 默认保留 24 小时，未确认块保留并按序补传。[配置、构建与复测步骤](live/EDGE-CLOUD.md)
+在「实时监控 → 设备状态 → 边云同步」查看 Edge 顺序归档、压缩、离线积压和接收端确认。Windows 本机联调版用 `Start-EdgeCloud.cmd` 启动两个 Rust 进程，在回环地址运行独立接收服务。已确认数据在 Edge 默认保留 24 小时，未确认块保留并按序补传。[配置、构建与复测步骤](live/EDGE-CLOUD.md)
 
 ## Industrial AI OS 0.7 · 模块导航与装配设计
 

@@ -1,0 +1,95 @@
+:root{--ink:#1b2a36;--muted:#627382;--line:#dce4e9;--rule:#e5ebef;--paper:white;--sub:#f2f5f7;--frame:#202c36;--orange:#d96428;--action:#b94718;--trace:#245b78;--selection:#fff3e9;--good:#087363;--amber:#a35a09;--fail:#bd3830;--mono:"Segoe UI","Microsoft YaHei UI",sans-serif;background:#f4f6f8}
+body,main,.workmain,.livebench{background:#f4f6f8}
+header .toolbar{height:63px}
+header .logo{gap:12px;letter-spacing:-.01em}
+header .logo b,header .sectionName{color:#dce4eb}
+header .sectionName{border-color:#4d5d6a}
+.frame{grid-template-columns:clamp(180px,14vw,248px) minmax(0,1fr)}
+.rail{background:#202c36;border-color:#253642;padding:18px 14px;min-width:0;color:white}
+.rail .home11{display:flex;align-items:center;gap:13px;padding:12px;color:#fff;text-decoration:none;font-size:15px;font-weight:600;border:1px solid #475664;background:#30414f;border-radius:6px;margin-bottom:15px;white-space:nowrap}
+.rail .home11 svg{color:#ffa46c}
+.rail .home11:hover{background:#415667}
+.rail button,#apps5 button,.rail #create{color:#d5dfe6;border-radius:5px}
+.rail button:hover:not(:disabled),#apps5 button:hover{background:#364853;color:white}
+.rail #apps5 button.active{background:#443c37;color:#ffad7a;box-shadow:inset 3px 0 #f17f3e}
+.rail #apps5{border:0;gap:6px}
+#apps5 b,.rail small,.rail #tree button small{color:#a4b6c2}
+#apps5 .active b{color:#ffad7a}
+.rail :is(.assetTree,.examples){border-color:#485b69}
+.rail #create{background:#384e5f}
+.rail #tree button{color:#e0e7ea}
+.rail #tree button.active,.rail #tree button[aria-pressed=true]{color:white;background:#40505e}
+body:is([data-view=watch],[data-view=alarms],[data-view=twin],[data-view=forge]) .content{width:min(calc(100% - 44px),1630px);padding:22px 0}
+.worktitle h1{font-size:22px;line-height:1.3;border:0;padding:0}
+.worktitle h1:before{display:none}
+body button,body input,body select,body textarea,.findDevice{border-radius:6px;border-color:#cfd9e1}
+body button.primary{background:var(--action);border-color:var(--action);color:white}
+body button.primary:disabled{opacity:.57}
+body button.primary:hover:not(:disabled){background:#993811}
+body button.link{color:#255d78}
+.sheet,.metrics5,#flow9 article,#storageNone9,#tiles .deviceTile{border-radius:9px;border-color:var(--line);box-shadow:0 1px 2px #21344904}
+#tiles .deviceTile:hover{background:#fff;border-color:#8da3b3}
+#tiles .deviceTile[aria-pressed=true]{border-color:#cd622a;box-shadow:inset 0 0 0 1px #cd622a;background:#fffaf6}
+.sheet>.row{padding-inline:19px}
+.sheet>.row h2{font-size:16px}
+.metrics5{background:transparent;gap:14px;border:0;padding:0;margin-bottom:18px}
+.metrics5>div,.metrics5>div:first-child{border:1px solid var(--line);background:#fff;border-radius:9px;padding:17px 21px}
+.metrics5>div small{font-size:13px;color:var(--muted)}
+.metrics5>div b{font:600 30px/1.3 var(--mono);letter-spacing:-.03em}
+.sheet .scroll :is(td,th){font-size:14px;padding:12px 14px}
+table th{background:#f3f6f8;color:#5a6d7a}
+body .hint5{background:#f6f9fb;color:#5b7182}
+.line10.chosen10{background:#f5faf9}
+.line10 strong{font-weight:600}
+#production10 .pair5{grid-template-columns:minmax(0,2.2fr) minmax(295px,1fr)}
+#production10 .hint5{background:transparent}
+#production10 .explain10 dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+#production10 .sheet:has(#queue10){align-self:start}
+#production10 #queue10 .hint5{margin:10px 0}
+#alarmRows>.hint5,#alarmDetail>.hint5{padding:35px 22px;text-align:center;line-height:1.8;margin:0;background:#fff}
+#alarmRows .allClear11,#queue10 .allClear11{padding:32px 22px;text-align:center;font-size:14px}
+.allClear11 b{font-size:16px;display:block;color:var(--ink);margin:13px 0 6px}
+.allClear11 small{font-size:13px;display:block;line-height:1.7;color:var(--muted)}
+.allClear11 svg{width:40px;height:40px;display:block;margin:auto;color:#608096}
+.allClear11.good11 svg{color:#198772}
+#alarmStorage{color:#586f7a}
+#alarmStorage.warn10{color:var(--fail)}
+#watchStats:empty{display:none}
+@media(min-width:1550px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.chooser{padding:24px 30px}#production10 .pair5{grid-template-columns:minmax(0,2.5fr) minmax(310px,1fr)}}
+@media(max-width:1180px){.rail{padding-inline:8px}body:is([data-view=watch],[data-view=alarms],[data-view=twin],[data-view=forge]) .content{width:calc(100% - 28px)}.metrics5>div,.metrics5>div:first-child{padding:12px}.metrics5{gap:9px}}
+@media(max-width:1020px){#production10 .pair5{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:920px){
+ .frame,body[data-view=assembly] .frame{display:block}
+ header .toolbar{height:53px}
+ .rail .home11{margin:0;border:none;justify-content:center;gap:7px;padding:9px;font-size:14px}
+ .rail #apps5{flex:1;gap:2px}
+ .rail #apps5 button{font-size:14px;border-radius:0}
+ .rail #apps5 button.active{box-shadow:inset 0 -2px #f17f3e}
+ .rail{border-color:#43545d;padding-block:4px}
+ #production10 .explain10 dl{grid-template-columns:1fr 1fr}
+}
+@media(max-width:650px){
+ .rail #apps5 button,.rail .home11{font-size:12px;padding:0 1px}
+ .rail .home11{width:20%;height:39px;background:none}
+ .rail .home11 svg,#apps5 b{display:none}
+ .rail #apps5{width:80%}
+ .metrics5{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+ .metrics5>div b{font-size:23px}
+ .worktitle h1{font-size:19px}
+ body:is([data-view=watch],[data-view=alarms],[data-view=twin],[data-view=forge]) .content{width:calc(100% - 20px);padding-top:12px}
+ .sheet>.row{padding:10px 12px}
+ .sheet>.row :is(select,input){min-width:0;max-width:100%}
+ .sheet .scroll :is(td,th){font-size:13px;padding:9px}
+ .sheet>.row h2{font-size:15px}
+}
+.check11{display:grid;gap:10px;margin:14px 0}
+.check11 .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.check11 b{color:var(--ink);font-weight:600}
+#alarmRows:has(.allClear11){min-height:215px;display:grid;align-items:center}
+.metrics5 b.q3,.metrics5 b.q2{font-weight:600}
+@media(max-width:580px){
+ #production10>.sheet>.row{gap:7px}
+ #production10>.sheet>.row h2{font-size:14px}
+ #production10>.sheet>.row button{font-size:12px;padding-inline:7px}
+ #assembly .aBar{padding-block:6px}
+}

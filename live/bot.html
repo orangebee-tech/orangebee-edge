@@ -1,0 +1,62 @@
+<section id="bot" data-mode="@@MODE@@" aria-label="橙蜂工厂助手">
+ <div id="obShade" hidden></div>
+ <div id="obRail">
+  <div class="obBrand"><img alt="" src="data:image/png;base64,@@LOGO@@"><b>橙蜂智能</b><button id="obHide" aria-label="关闭菜单" data-icon="close"></button></div>
+  <button id="obClear" data-icon="plus">新对话</button>
+  <small class="obCap">消息</small>
+  <button id="obToday" data-icon="paper">今日简报</button>
+  <button type="button" id="obHistory" data-icon="history">往期简报</button>
+  <small class="obCap">常用查询</small>
+  <div id="obQueries"></div>
+  <div class="obGrow"></div>
+  <div id="obTools"></div>
+  <div class="obStatus"><i></i><span id="obSource">正在读取数据</span></div>
+ </div>
+ <div class="obStage">
+ <div class="obHead">
+  <button id="obMenu" type="button" data-icon="menu" aria-label="打开菜单" aria-expanded="false"></button>
+  <h1>工厂助手</h1><span id="obEnv"></span>
+  <div class="obActions">
+   <button type="button" id="obClock" aria-label="设置每日推送"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0v4l2 4H4l2-4zm4 10q2 3 4 0M12 2v2"/></svg><span id="obClockLabel">每日推送</span></button></div>
+ </div>
+ <div id="obNotice" role="status" hidden></div>
+ <div id="obFeed" role="log" aria-label="工厂消息" tabindex="0"></div>
+ <div class="obDock">
+  <div id="obSuggestions" aria-label="推荐追问"></div>
+  <form id="obForm">
+    <textarea rows="1" id="obAsk" aria-label="向工厂助手提问" maxlength="600" placeholder="询问当班进度、设备状态或报警情况…"></textarea>
+    <div class="obInputBar"><button type="button" id="obModel" aria-label="模型设置" hidden></button><span id="obModeHint"></span><button id="obSend" type="submit" aria-label="发送" data-icon="send"></button></div>
+  </form>
+ </div>
+ </div>
+ <dialog id="obConnect" aria-labelledby="obConnectTitle">
+  <form id="obKeyForm" autocomplete="off">
+   <h2 id="obConnectTitle">模型设置</h2>
+   <p id="obModelState"></p>
+   <div id="obGLM">
+    <strong>智谱开放平台 · GLM-5.3</strong>
+    <p>提问时将问题、最近三轮对话和模拟采集摘要发送至 open.bigmodel.cn，按智谱标准 API 额度计费。请勿输入客户资料。</p>
+    <label>API Key<input id="obKey" type="password" autocomplete="off" minlength="20" maxlength="512" placeholder="在本机连接智谱" required></label>
+    <p>密钥只留在本机服务内存中，同一工作区的页面共享连接。退出服务或断开后需重新输入。</p>
+    <button class="obStrong" type="submit">使用 GLM-5.3</button>
+   </div>
+   <button id="obLocal" type="button" hidden>切换至本机 Qwen3 · 离线</button>
+   <p id="obConnectError" role="alert"></p>
+   <div class="obButtons"><button id="obForget" type="button">断开并清除密钥</button><button id="obDismiss" type="button">关闭</button></div>
+  </form>
+ </dialog>
+ <dialog id="obSettings">
+  <form id="obSave">
+   <h2>每日生产简报</h2>
+   <label class="obSwitch"><input id="obEnabled" type="checkbox"> 每天主动发到本机工厂助手</label>
+   <label class="obTime">推送时间（北京时间）<input id="obTime" type="time" required step="60"></label>
+   <p id="obAbout"></p>
+   <p>当天错过时间会补发一次，修改时间不会重复发送。暂停后仍可随时提问。</p>
+   <p id="obSaveError" role="alert"></p>
+   <div class="obButtons"><button type="button" id="obCancel">取消</button><button type="submit" class="obStrong">保存设置</button></div>
+  </form>
+ </dialog>
+ <dialog id="obOlder"><h2>最近 7 天的简报</h2><p>按实际生成时间记录，历史内容不代表当前读数。</p><div id="obRecords"></div><div class="obButtons"><button id="obDone">关闭</button></div></dialog>
+ <template id="obFloor">@@FACTORY@@</template>
+ <template id="obLogo"><img alt="" src="data:image/png;base64,@@LOGO@@"></template>
+</section>

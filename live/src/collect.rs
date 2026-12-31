@@ -15,11 +15,20 @@ pub fn now() -> u64 {
 }
 pub struct State {
     pub alarms: crate::alarm::Log,
+    pub shift: Option<crate::shift::Shift>,
     pub running: bool,
+    pub run_since: Option<(Instant, u64)>,
     pub worker: Option<thread::Thread>,
     pub generation: u64,
+    // One scheduler owns this group. A poll may still be waiting for rate
+    // limiting or I/O after a stop, even if a newer run has already started.
+    poll_generation: Option<u64>,
+    pub discarded_polls: u64,
+    // Latest operator comparison per point in this run. The full record lives in the site database.
+    pub checks: std::collections::BTreeMap<usize, Value>,
     pub fault: Arc<AtomicU8>,
-    pub samples: VecDeque<Value>,
+    pub samples: crate::recent::Recent,
+    pub wires: Vec<crate::acquire::Wire>,
     pub last_ok: Vec<Option<(u64, f64)>>,
     pub seq: u64,
     pub error: String,
@@ -27,16 +36,32 @@ pub struct State {
     pub last_response: Option<Instant>,
     pub failures: u32,
     pub status: String,
+    pub source_clock: Vec<Option<(u64, f64)>>,
+    pub counters: Vec<Option<f64>>,
+    pub overruns: u64,
+    pub bad_points: u64,
+    pub last_complete: Option<u64>,
+    pub max_interval_ms: u64,
+    pub longest_gap_ms: u64,
+    pub interval_ms: VecDeque<u64>,
+    last_attempt: Option<Instant>,
+    complete_clock: Option<Instant>,
 }
 impl State {
     pub fn new(dev: &Device, fault: Arc<AtomicU8>) -> Self {
         Self {
             alarms: Default::default(),
+            shift: None,
             running: false,
+            run_since: None,
             worker: None,
             generation: 0,
+            poll_generation: None,
+            discarded_polls: 0,
+            checks: Default::default(),
             fault,
-            samples: VecDeque::new(),
+            samples: Default::default(),
+            wires: vec![],
             last_ok: vec![None; dev.points.len()],
             seq: 0,
             error: String::new(),
@@ -44,6 +69,16 @@ impl State {
             last_response: None,
             failures: 0,
             status: "stopped".into(),
+            source_clock: vec![None; dev.points.len()],
+            counters: vec![None; dev.points.len()],
+            overruns: 0,
+            bad_points: 0,
+            last_complete: None,
+            max_interval_ms: 0,
+            longest_gap_ms: 0,
+            interval_ms: VecDeque::new(),
+            last_attempt: None,
+            complete_clock: None,
         }
     }
     pub fn examine(&mut self, d: &Device) {
@@ -54,6 +89,7 @@ impl State {
             &self.error,
             self.samples.back().unwrap_or(&Value::Null),
         );
+        self.alarms.flush();
     }
     pub fn event(&mut self, msg: &str) {
         self.events.push_front(json!({"time":now(),"text":msg}));
@@ -70,14 +106,71 @@ impl State {
             return;
         }
         self.generation += 1;
+        self.checks.clear();
+        self.last_attempt = None;
+        self.complete_clock = None;
+        self.interval_ms.clear();
+        self.source_clock.fill(None);
+        self.counters.fill(None);
+        self.alarms.reset_streak();
         self.running = run;
+        self.run_since = run.then(|| (Instant::now(), now()));
         self.error.clear();
         self.last_response = None;
+        self.wires.clear();
         self.failures = 0;
         if run {
             self.transition("waiting", "已确认只读范围，等待第一帧")
         } else {
             self.transition("stopped", "已停止采集，当前值失效")
+        }
+    }
+    pub fn begin_poll(&mut self, generation: u64) -> bool {
+        if !self.running || self.generation != generation || self.poll_generation.is_some() {
+            return false;
+        }
+        self.poll_generation = Some(generation);
+        true
+    }
+    pub fn retiring_poll(&self) -> bool {
+        self.poll_generation.is_some_and(|g| g != self.generation)
+    }
+    pub fn finish_poll(&mut self, generation: u64) -> bool {
+        if self.poll_generation != Some(generation) {
+            return false;
+        }
+        self.poll_generation = None;
+        if !self.running || self.generation != generation {
+            self.discarded_polls = self.discarded_polls.saturating_add(1);
+            return false;
+        }
+        true
+    }
+    pub fn gap(&self, d: &Device) -> u64 {
+        if !self.running {
+            return 0;
+        }
+        self.complete_clock.map_or(0, |t| {
+            (t.elapsed().as_millis() as u64).saturating_sub(d.interval)
+        })
+    }
+    pub fn clock(&mut self, d: &Device) {
+        let tick = Instant::now();
+        if let Some(last) = self.last_attempt.replace(tick) {
+            let span = tick.saturating_duration_since(last).as_millis() as u64;
+            self.max_interval_ms = self.max_interval_ms.max(span);
+            if self.interval_ms.len() >= 120 {
+                self.interval_ms.pop_front();
+            }
+            self.interval_ms.push_back(span)
+        }
+        if self.complete_clock.is_none() {
+            self.complete_clock = Some(tick)
+        }
+        self.longest_gap_ms = self.longest_gap_ms.max(self.gap(d));
+        if self.status == "online" {
+            self.complete_clock = Some(tick);
+            self.last_complete = self.samples.back().and_then(|r| r["time"].as_u64());
         }
     }
     pub fn health(&self, d: &Device) -> &str {
@@ -95,9 +188,9 @@ impl State {
         let status = self.health(d);
         json!({"now":now(),"generation":self.generation,"seq":self.seq,"running":self.running,"state":status,"error":self.error,
         "fault":self.fault.load(std::sync::atomic::Ordering::Relaxed),"events":self.events,"failures":self.failures,
-        "lastGood":self.last_ok,"latest":self.samples.back(),"samples":self.samples.iter().filter(|r|r["seq"].as_u64().unwrap()>after).collect::<Vec<_>>()})
+        "lastGood":self.last_ok,"latest":self.samples.back(),"samples":self.samples.since(after)})
     }
-    fn accept(
+    pub(crate) fn accept(
         &mut self,
         generation: u64,
         reply: Result<Vec<Option<f64>>, String>,
@@ -135,11 +228,23 @@ impl State {
                 vec![None; self.last_ok.len()]
             }
         };
+        let q = values
+            .iter()
+            .map(|x| {
+                if x.is_some() {
+                    "good"
+                } else if self.status == "offline" {
+                    "offline"
+                } else {
+                    "bad_decode"
+                }
+            })
+            .collect::<Vec<_>>();
         self.samples.push_back(
-            json!({"seq":self.seq,"epoch":generation,"time":t,"ms":elapsed_us/1000,"us":elapsed_us,"values":values}),
+            json!({"seq":self.seq,"epoch":generation,"time":t,"ms":elapsed_us/1000,"us":elapsed_us,"values":values,"quality":q,"source_ms":vec![Value::Null;values.len()],"received_ms":vec![t;values.len()]}),
         );
-        if self.samples.len() > 120 {
-            self.samples.pop_front();
+        if let Some(shift) = &mut self.shift {
+            shift.observe(self.samples.back().unwrap());
         }
     }
 }
@@ -149,6 +254,7 @@ pub fn run(
     channel: usize,
     archive: Option<crate::archive::Sink>,
 ) -> thread::Thread {
+    let profile_key = crate::field::key(&device);
     let points = device
         .points
         .iter()
@@ -187,12 +293,16 @@ pub fn run(
             let mut s = state.lock().unwrap();
             let before = s.seq;
             s.accept(epoch, reply, elapsed_us);
+            if s.seq != before {
+                s.clock(&device);
+            }
             if let Some(archive) = archive.as_ref().filter(|_| s.seq != before) {
                 let mut row = s.samples.back().unwrap().clone();
                 row["device"] = json!(device.name);
                 row["channel"] = json!(channel);
                 row["points"] = json!(points);
                 row["bench"] = json!(device.bench);
+                row["profile_sha256"] = json!(profile_key);
                 row["state"] = json!(s.status);
                 archive.submit(row);
             }
@@ -222,13 +332,40 @@ pub fn run(
 mod tests {
     use super::*;
     #[test]
+    fn restart_does_not_release_an_outstanding_poll_from_a_previous_run() {
+        let dev = Device::parse(&crate::bus::demo_config(502), true).unwrap();
+        let mut s = State::new(&dev, Arc::new(AtomicU8::new(0)));
+        assert!(!s.begin_poll(0));
+        s.set(true);
+        let old = s.generation;
+        assert!(s.begin_poll(old));
+        assert!(!s.retiring_poll());
+        s.set(false);
+        assert!(s.retiring_poll());
+        s.set(true);
+        let next = s.generation;
+        assert!(s.retiring_poll());
+        assert!(!s.begin_poll(next));
+        assert!(!s.finish_poll(next));
+        assert!(s.retiring_poll());
+        assert!(!s.finish_poll(old));
+        assert!(!s.retiring_poll());
+        assert_eq!(s.discarded_polls, 1);
+        assert!(s.begin_poll(next));
+        assert!(!s.finish_poll(old));
+        assert!(s.finish_poll(next));
+        assert_eq!(s.discarded_polls, 1);
+        assert_eq!(s.seq, 0);
+    }
+
+    #[test]
     fn late_frame_ignored_and_last_good_kept() {
         let dev = Device::parse(&crate::bus::demo_config(502), true).unwrap();
         let mut s = State::new(&dev, Arc::new(AtomicU8::new(0)));
         s.set(true);
         s.accept(1, Ok(vec![Some(2.); 5]), 1763);
-        assert_eq!(s.samples[0]["ms"], 1);
-        assert_eq!(s.samples[0]["us"], 1763);
+        assert_eq!(s.samples.back().unwrap()["ms"], 1);
+        assert_eq!(s.samples.back().unwrap()["us"], 1763);
         s.accept(1, Err("disconnected".into()), 3);
         assert_eq!(s.status, "offline");
         assert_eq!(s.last_ok[0].unwrap().1, 2.);

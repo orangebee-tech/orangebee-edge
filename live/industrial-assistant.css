@@ -1,0 +1,258 @@
+/* Live assistant. Design time examples keep their original behaviour. */
+#bot {
+  --ink:var(--ob-ink); --sub:var(--ob-muted); --line:var(--ob-line); --green:var(--ob-ok);
+  --soft:var(--ob-subtle); --hot:var(--ob-action); --accent:var(--ob-action);
+  --pad:var(--ob-inset); --side:clamp(308px,22vw,392px); --width:1080px;
+  font-family:var(--ob-font); font-variant-numeric:tabular-nums; background:var(--ob-canvas); color:var(--ob-ink)
+}
+@media(min-width:1231px) { #bot { grid-template-columns:var(--ob-rail-width) minmax(0,1fr) var(--side) } }
+@media(min-width:901px) and (max-width:1230px) { #bot { grid-template-columns:var(--ob-rail-width) minmax(0,1fr) } }
+#bot [hidden] { display:none!important }
+#bot .obStage { background:var(--ob-canvas) }
+#bot .obHead { padding-inline:var(--pad) }
+#bot #obRail #obClear:not(#obHide) {
+  border:1px solid #516572; color:white;margin:20px 0 0; justify-content:center; background:var(--ob-raised);height:38px;min-height:38px
+}
+#bot #obRail #obClear:not(#obHide):hover {background:var(--ob-raised-hover)}
+#bot #obRail #obClear svg { color:var(--ob-signal) }
+#bot #obRail .obStatus { border-color:#3c5263;color:#c5d4dd;min-height:44px;flex:none;gap:8px;padding:14px 8px 2px }
+#bot .obStatus i,#bot .obSideTitle small:before { border-radius:0; background:#8ba4b6 }
+#bot.obLost .obStatus i,#bot.obLost .obSideTitle small:before { background:#df6c37 }
+#bot #obClock,#bot .obSideBtn { color:var(--ob-detail);font-size:13px;min-height:32px;padding:5px 10px;border-color:var(--ob-line) }
+#bot #obFeed { scrollbar-gutter:stable;padding-inline:max(var(--pad),calc((100% - var(--width))/2)) }
+#bot #obHome { padding-top:var(--ob-6) }
+#bot .obHero {
+  isolation:isolate;background:#1d3647;color:white;border:1px solid #19354a;border-radius:var(--ob-panel) var(--ob-panel) 0 0;
+  padding:clamp(20px,2.8vh,32px) var(--ob-inset);min-height:clamp(184px,22vh,242px);
+}
+#bot .obHero>svg {
+  width:min(48%,470px);height:97%; inset:auto 0 0 auto; z-index:-1;position:absolute;opacity:1
+}
+#bot .obHero>svg #obGrid path { stroke:#608097;stroke-width:.65 }
+#bot .obHeadline { width:61% }
+#bot .obHeadline small {
+  font:500 13px/1.5 var(--ob-font); color:#c4d5df; display:flex; gap:10px; align-items:center; letter-spacing:.045em
+}
+#bot .obHeadline small::before { content:"";display:block;background:var(--ob-signal);height:3px;width:22px }
+#bot .obHeadline h2 { font:650 clamp(22px,1.8vw,32px)/1.35 var(--ob-font);color:white;letter-spacing:.02em;margin:9px 0 6px }
+#bot .obHeadline p { color:#d5e3ec;margin:0;font-size:14px;line-height:1.65;max-width:94% }
+#bot #obHome .obHero .obPrimary {
+  display:inline-flex;margin:18px 0 0; gap:14px; padding:6px 14px; color:#192937;
+  font-size:14px; font-weight:650; background:#ff944e;border:1px solid #ff944e
+}
+#bot #obHome .obHero .obPrimary:hover { color:var(--ob-rail);background:#ffae73;border-color:#ffae73 }
+#bot #obHome .obHero .obPrimary:focus-visible {outline-color:white}
+#bot .obHero .obPrimary .obIcon { width:17px;height:17px }
+#bot .obOverviewCard { border-top:none;border-radius:0 0 var(--ob-panel) var(--ob-panel) }
+#bot .obOverviewCard.obNoPlan .obLiveProgress {padding:0}
+#bot .obShortcuts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) }
+#bot .obShortcuts a { display:flex;align-items:center;gap:12px;padding:20px clamp(12px,1.6vw,26px);color:var(--ob-ink);border-radius:0 }
+#bot .obShortcuts a+a { border-left:1px solid var(--ob-rule) }
+#bot .obShortcuts a:hover { background:var(--ob-subtle) }
+#bot .obShortcuts a svg:first-child { width:23px;height:23px;color:var(--ob-link);flex:none }
+#bot .obShortcuts a svg:last-child { width:15px;height:15px;opacity:.75;color:var(--ob-muted);margin-left:auto }
+#bot .obLinkCopy { display:grid;gap:4px;line-height:1.45 }
+#bot .obLinkCopy strong {font-size:15px;font-weight:650}
+#bot .obLinkCopy small { color:var(--ob-muted);font-size:13px }
+#bot .obReport {margin-top:var(--ob-4)}
+#bot .obReport>summary { padding:15px 20px }
+#bot .obReport>summary:hover {background:var(--ob-subtle)}
+#bot .obReport .obBody { padding-inline:20px }
+#bot .obBody,#bot .obRich { color:var(--ob-ink);line-height:1.8 }
+#bot :is(.obReport,.obCard,.obBody,.obRich,.obMsg) :is(button,a,pre,code,.obChip,.obMini,.obDaily,.obBox) {border-radius:var(--ob-radius)}
+#bot .obValue strong { font-family:var(--ob-data);font-variant-numeric:tabular-nums;letter-spacing:0 }
+#bot .obValue.good strong,#bot .obValue.big strong { color:var(--ob-ok) }
+#bot .obMiniStats .obValue strong {font-size:28px}
+#bot .obValue:not(.good,.warn) strong {color:var(--ob-ink)}
+#bot .obValue.warn strong {color:var(--ob-warn)}
+#bot .obSideTitle {padding-inline:20px}
+#bot .obSideTitle small {color:var(--ob-detail);font:13px var(--ob-clock)}
+#bot .obSideTitle h2 {font-size:16px}
+#bot .obLiveSide {border-left:1px solid var(--ob-line);scrollbar-gutter:auto}
+#bot :is(.obSideTitle,.obEquip,.obAlarmLive,.obSideListTitle,.obFilters,.obDevices) {flex-shrink:0}
+#bot .obEquip {padding:24px 20px 20px}
+#bot .obStrip { gap:3px }
+#bot .obStrip i { height:7px;border-radius:1px;background:var(--ob-ok) }
+#bot .obStrip i.warn,#bot .obDevice.warn i { background:#ba6b0e }
+#bot .obStrip i.idle,#bot .obDevice.idle i { background:#acbdc9 }
+#bot .obAlarmLive a { background:var(--ob-subtle); color:var(--ob-detail);border:1px solid var(--ob-rule);border-radius:3px;margin:0 20px 20px }
+#bot .obAlarmLive.warn a { background:var(--ob-warn-bg);color:var(--ob-warn);border-color:#e5be88 }
+#bot .obSideListTitle {padding:20px 20px 12px;border-top-color:var(--ob-line);font-size:15px}
+#bot .obSideListTitle a {color:var(--ob-link)}
+#bot .obFilters {display:flex; margin:0 20px 8px;flex-wrap:nowrap}
+#bot .obFilters button { padding-inline:3px }
+#bot .obDevices {padding-inline:20px}
+#bot #obLiveSide .obDevice { height:auto;min-height:48px;line-height:1.5;gap:9px; border-bottom:1px solid var(--ob-rule);font-size:14px }
+#bot #obLiveSide .obDevice[aria-expanded=true] { background:var(--ob-subtle);border-bottom-color:var(--ob-line) }
+#bot .obDevice i { border-radius:1px;background:var(--ob-ok);margin-left:3px }
+#bot .obDevice.ok i { border-radius:50% }
+#bot .obDevice.warn i { transform:rotate(45deg) }
+#bot .obDevice span { text-overflow:ellipsis;overflow:hidden;white-space:nowrap }
+#bot .obDevice small { color:var(--ob-muted);font-size:13px }
+#bot .obDevice.ok small {color:var(--ob-ok)}
+#bot .obDevice.warn small,#bot .obPoint .obPointWarning { color:var(--ob-warn) }
+#bot .obPoints { border-radius:0;padding:12px 10px;background:var(--ob-subtle);border-bottom:1px solid var(--ob-line) }
+#bot .obPointGroup+ .obPointGroup { border-top:1px solid var(--ob-line);margin-top:10px;padding-top:10px }
+#bot .obPointGroup>strong {font:600 13px/1.6 var(--ob-font);padding:0 3px;overflow-wrap:anywhere}
+#bot .obPoint b { text-align:right }
+#bot .obDock {width:min(calc(100% - 2 * var(--pad)),var(--width));padding:12px 0 20px}
+#bot #obForm { background:white;padding:14px 16px 12px }
+#bot #obForm:focus-within { border-color:var(--ob-focus);box-shadow:0 0 0 1px var(--ob-focus) }
+#bot #obAsk:focus-visible { outline:none }
+#bot #obSuggestions { gap:8px;flex-wrap:wrap }
+#bot #obSuggestions button { min-height:32px;font-size:13px;padding:5px 12px;border-color:var(--ob-line);color:var(--ob-detail) }
+#bot #obModel { padding:5px 9px;background:var(--ob-subtle);border-radius:var(--ob-radius);color:var(--ob-detail) }
+#bot #obSend { width:36px;height:36px;border-radius:var(--ob-radius) }
+#bot #obSend.obCancel { color:white;background:var(--ob-bad);border-color:var(--ob-bad) }
+#bot #obModeHint {color:var(--ob-muted)}
+#bot .obInputBar { gap:9px }
+@media(max-height:850px) and (min-width:641px) {
+  #bot #obHome { padding-top:16px }
+  #bot .obHero { padding-block:17px;min-height:165px }
+  #bot #obHome .obHero .obPrimary { margin-top:12px }
+  #bot .obShortcuts a { padding-block:16px }
+  #bot #obRail .obCap:not(.obModulesLabel) { margin-top:14px;margin-bottom:5px }
+  #bot #obRail #obQueries :is(a,button):not(#obHide) { min-height:37px;height:37px }
+  #bot #obRail #obClear:not(#obHide) { margin-top:14px }
+  #bot .obDock { padding-block:8px 12px }
+}
+@media(max-width:1020px) {
+  #bot .obShortcuts a { gap:9px;padding-inline:14px }
+  #bot .obShortcuts a svg:last-child { display:none }
+}
+@media(max-width:640px) {
+  #bot .obHead { gap:7px;padding-inline:10px }
+  #bot .obHead h1 { font-size:16px;white-space:nowrap }
+  #bot #obEnv { font-size:11px;padding:2px 5px }
+  #bot #obClock,#bot .obSideBtn {min-width:35px;min-height:36px;padding:6px;gap:5px}
+  #bot #obHome {padding-top:12px}
+  #bot #obFeed {scrollbar-gutter:auto}
+  #bot .obHero {padding:16px;min-height:168px}
+  #bot .obHeadline {width:66%}
+  #bot .obHeadline h2 {font-size:19px;letter-spacing:0}
+  #bot .obHeadline small {font-size:12px}
+  #bot .obHeadline p {font-size:13px;margin-bottom:0}
+  #bot .obHero>svg {width:51%;bottom:3px;right:-6%;height:auto}
+  #bot #obHome .obHero .obPrimary {margin-top:12px;min-height:36px;font-size:13px;padding:6px 10px}
+  #bot .obShortcuts a {flex-direction:column;align-items:center;gap:7px;text-align:center;padding:14px 2px}
+  #bot .obLinkCopy strong {font-size:14px}
+  #bot .obLinkCopy small {display:none}
+  #bot .obShortcuts a svg:first-child {width:20px;height:20px}
+  #bot .obReport>summary {padding:12px}
+  #bot .obDock {padding-block:6px max(10px,env(safe-area-inset-bottom))}
+  #bot #obForm { padding:12px }
+  #bot #obSuggestions { flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px }
+  #bot #obSuggestions button { flex-shrink:0;font-size:12px;padding:6px 9px;min-height:36px }
+  #bot .obInputBar {gap:5px}
+  #bot #obSend {flex:0 0 40px;height:40px}
+}
+
+#bot #obRail #obTools a .obNavIcon { color:var(--ob-dim) }
+#bot #obRail #obTools a:hover .obNavIcon {color:white}
+#bot .obHero .obPrimary .obIcon {position:static;opacity:1;z-index:0}
+#bot #obSend:not(.obCancel) {background:var(--ob-action);color:white}
+#bot #obSend:not(.obCancel):hover {background:var(--ob-hover)}
+@media(max-width:640px) {
+  #bot .obHead .obSideBtn {font-size:0;gap:0;min-width:36px;min-height:36px;padding:5px;justify-content:center}
+  #bot .obHead .obSideBtn svg {width:19px;height:19px}
+  #bot .obActions {gap:6px}
+  #bot #obClock {font-size:12px;min-height:36px;line-height:1.4;padding:6px 9px}
+  #bot #obClock svg {display:none}
+  #bot .obHead #obMenu {padding:5px;min-width:32px;min-height:36px}
+  #bot .obHead #obClock .obIcon {width:18px}
+  #bot #obHome .obHero .obPrimary {flex-wrap:nowrap;white-space:nowrap;gap:8px}
+}
+@media(max-width:365px) {
+  #bot #obEnv {display:inline-block}
+  #bot .obHead #obClock {font-size:0;padding:6px;gap:0;min-width:34px}
+  #bot .obHead #obClock svg {display:block;width:18px;height:18px}
+}
+@media(max-width:333px) {
+  #bot .obHead {gap:4px;padding-inline:6px}
+  #bot .obHead .obActions {gap:4px}
+}
+
+/* Free-form model text and immutable records have distinct labels. */
+#bot .obMine p { color:var(--ob-ink);background:#deebf2;border:1px solid #cbdbe5;border-radius:4px;padding:10px 14px }
+#bot .obFace {border-color:var(--ob-line);border-radius:3px;box-shadow:none}
+#bot .obBy em {color:var(--ob-detail);font-style:normal}
+#bot .obBy span {font-family:var(--ob-clock);color:var(--ob-muted)}
+#bot .obEvidenceHead {
+  display:flex;align-items:center;gap:8px;color:var(--ob-detail);font-size:13px;font-weight:600;
+  margin:18px 0 0;padding-top:12px;border-top:1px solid #c8d5df
+}
+#bot .obEvidenceHead .obIcon {width:16px;height:16px;color:var(--ob-link)}
+#bot .obEvidenceHead span {font:13px var(--ob-clock);font-variant-numeric:tabular-nums;margin-left:4px;color:var(--ob-muted)}
+#bot .obEvidenceHead+.obCard {margin-top:9px}
+#bot .obMsg .obCard {border-radius:var(--ob-panel);border-color:var(--ob-line);box-shadow:none}
+#bot .obMsg .obCardHead {background:var(--ob-subtle);color:var(--ob-ink);border-bottom-color:var(--ob-rule)}
+#bot .obMsg .obCardHead .obIcon {color:var(--ob-link)}
+#bot .obMsg .obMetric strong {font-family:var(--ob-data);font-variant-numeric:tabular-nums}
+#bot .obMsg .obAnswerNote {color:var(--ob-muted)}
+#bot .obMsg .obReplyActions {min-height:32px}
+#bot .obReplyActions :is(button,a,summary) {color:var(--ob-link);min-height:28px}
+#bot .obReplyActions details summary {line-height:28px}
+@media(max-width:640px) {
+  #bot .obReplyActions :is(button,a,summary) {min-height:34px}
+  #bot .obReplyActions details summary {line-height:34px}
+  #bot .obEvidenceHead {font-size:12px}
+}
+
+#bot .obMsg .obModelDetail {
+  background:var(--ob-subtle);border:1px solid var(--ob-line);border-radius:3px;margin-top:10px;overflow-wrap:anywhere
+}
+#bot .obModelDetail>summary {padding:10px 14px;cursor:pointer;font:500 14px/1.5 var(--ob-font);color:var(--ob-detail)}
+#bot .obModelDetail>summary:hover {background:#e5edf2}
+#bot .obModelDetail[open]>summary {border-bottom:1px solid var(--ob-rule)}
+#bot .obModelDetail :is(.obText,.obReplyActions) {padding:10px 14px;margin:0}
+#bot .obModelDetail .obText {font-size:15px;line-height:1.75}
+#bot .obEvidencePaths {margin:8px 0;gap:14px}
+#bot .obCard .obAttention {display:flex;align-items:baseline;gap:14px;color:var(--ob-warn);background:var(--ob-warn-bg)}
+#bot .obCard .obAttention b {white-space:nowrap}
+#bot .obEvidenceHead {border-top:none;margin-top:6px;padding-top:0}
+
+/* Same controls, movement and corner sizes as the workbench. */
+#bot .obHero {overflow:hidden}
+#bot .obOverviewCard {overflow:hidden;box-shadow:var(--ob-surface-shadow)}
+#bot .obShortcuts {margin:6px;gap:4px}
+#bot .obShortcuts a {position:relative;border-radius:var(--ob-radius)}
+#bot .obShortcuts a+a {border-left:0}
+#bot .obShortcuts a+a::before {
+  content:"";position:absolute;left:-2px;inset-block:16px;width:1px;background:var(--ob-rule)
+}
+#bot :is(.obAlarmLive,.obShortcuts) a:active {scale:.985}
+#bot :is(.obShortcuts a,.obPrimary,.obAlarmLive a) svg:last-child {transition:translate 155ms var(--ob-ease)}
+#bot :is(.obShortcuts a,.obPrimary,.obAlarmLive a):hover svg:last-child {translate:3px 0}
+#bot #obForm {
+  border:1px solid #c7d3dc;border-radius:16px;box-shadow:0 2px 7px #152e4610;
+  transition:border-color var(--ob-fast),box-shadow var(--ob-fast)
+}
+#bot #obForm:focus-within {border-color:var(--ob-focus);box-shadow:0 0 0 3px #0870b314}
+#bot #obForm textarea:focus {box-shadow:none;outline:none}
+#bot .obFilters {border-radius:12px;gap:3px;padding:3px;background:#edf2f6}
+#bot .obFilters button {min-width:0;min-height:31px}
+#bot #obLiveSide .obDevice {
+  padding-inline:8px;border:1px solid transparent;min-height:44px;margin:2px 0;
+}
+#bot #obLiveSide .obDevice:hover {background:var(--ob-subtle)}
+#bot #obLiveSide .obDevice[aria-expanded=true] {
+  color:var(--ob-ink);background:#e9f0f5;border-color:#dbe5eb
+}
+#bot #obLiveSide .obPoints {border:0;border-radius:var(--ob-radius);margin-bottom:6px}
+#bot .obStrip i {border-radius:4px}
+#bot #obRail :is(button,a):not(#obHide) {position:relative}
+#bot:not(.obTalking) #obRail #obOverview::after,#bot.obTalking #obRail .obCurrent::after {
+  content:"";position:absolute;top:25%;left:0;height:50%;width:3px;border-radius:4px;background:var(--ob-signal)
+}
+#bot :is(.obMini,.obChip,.obFace,.obModelDetail,.obDaily,.obBox) {border-radius:var(--ob-radius)}
+#bot .obMine p {border-radius:var(--ob-panel)}
+#bot .obAlarmLive a {border-radius:12px}
+#bot .obReport {overflow:hidden}
+@media screen {
+  #bot.obPeek .obLiveSide {animation:ob-from-right 205ms var(--ob-ease)}
+  #bot.obShow #obRail {animation:ob-from-left 205ms var(--ob-ease)}
+  #bot :is(.obSideShade,#obShade) {animation:ob-shade-in 155ms ease-out}
+  #bot .obReport[open]>.obBody {animation:ob-toast-in 145ms var(--ob-ease)}
+}
+@keyframes ob-from-left {from {translate:-14px 0;opacity:.65}}
+@keyframes ob-from-right {from {translate:14px 0;opacity:.65}}

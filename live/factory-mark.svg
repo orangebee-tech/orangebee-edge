@@ -1,0 +1,44 @@
+<svg viewBox="0 0 400 174" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+ <defs>
+  <pattern id="obGrid" patternUnits="userSpaceOnUse" width="48" height="24"><path stroke="#bcc9cd" stroke-width=".55" d="M0 0L48 24M0 24L48 0"/></pattern>
+  <g id="obFactory" stroke="#647888" stroke-width="1.1">
+   <path fill="#dfe8eb" d="M0 18l34-18 98 49-35 18Z"/>
+   <path fill="#f7fafb" d="M0 18v37l97 49V67Z"/>
+   <path fill="#cedbe0" d="M97 67v37l35-18V49Z"/>
+   <path fill="#f9fbfd" d="M0 18l26 5 34-17-26-6ZM32 34l26 5 34-17-26-6ZM64 50l26 5 34-17-26-6Z"/>
+   <path fill="#b8cbd2" d="M26 23v8L60 14V6zM58 39v8l34-17v-8ZM90 55v8l34-17v-8Z"/>
+   <path fill="#d8e1e4" d="M7 33l80 40v10L7 43z"/>
+   <path d="M14 36v10m8-6v10m8-6v10m8-6v10m8-6v10m8-6v10m8-6v10m8-6v10m8-6v10m-49-23v16m32 0v16m49 11V71l13-7v26" />
+   <path d="M98 78l33-16" stroke="#ed7435" stroke-width="3.2"/>
+  </g>
+  <g id="obSilo" stroke="#768895" stroke-width="1">
+   <path d="M0 0v45c0 5 17 5 17 0V0" fill="#edf2f5"/><path d="M10 3v45q6-1 6-4V1" fill="#cad9df" stroke="none"/>
+   <ellipse rx="8.5" ry="3.6" cx="8.5" fill="#fafcfd"/>
+   <path d="M0 9c0 5 17 5 17 0M0 35c0 5 17 5 17 0M4 3v42"/>
+  </g>
+  <g id="obArm" stroke="#904220" stroke-width="1.25">
+   <path d="M0 69v-7l19-8 20 10v7l-18 9Z" fill="#adbfc6" stroke="#5b6f7c"/>
+   <path d="M0 62l21 10 18-8M21 72v8" stroke="#566d79"/>
+   <path fill="#f27b34" d="M8 63V52l4-9h14l4 10v10c-2 6-20 5-22 0Z"/>
+   <path fill="#ff934c" d="M15 54L1 20C-2 11 9 9 14 15l14 31c3 9-7 14-13 8Z"/>
+   <path fill="#ffd1a6" d="M5 24l6-3 9 21-6 2Z"/>
+   <path fill="#ff9b57" d="M14 22C5 28 0 13 8 11L42 0l12 5-1 9Z"/>
+   <path d="M16 17L45 8" stroke="#fff3d7" stroke-width="2.7"/>
+   <circle cx="10" cy="17" r="5" fill="#f7f7f2"/><circle cx="21" cy="49" r="5" fill="#f7f7f2"/>
+   <path stroke="#445a67" fill="#8296a1" d="M51 6h9v10h-9zm4 10v8m-6 9v-8h12v8"/>
+  </g>
+ </defs>
+ <path fill="url(#obGrid)" d="M10 99 212 0h100l88 46v70l-117 58H146Z"/>
+ <path d="M50 101 221 16l160 80-159 79Z" fill="#d1dee49e" stroke="#acbdc8"/>
+ <path d="M112 115l154-77M165 149l154-77M110 75l159 78" stroke="#fff" stroke-width="6"/>
+ <use href="#obSilo" x="223" y="17"/><use href="#obSilo" x="243" y="27"/><use href="#obSilo" x="263" y="37"/>
+ <use href="#obFactory" x="105" y="28"/>
+ <g stroke="#637d8d" stroke-width="1.2">
+  <path d="M194 147l124-62 18 9-124 62Z" fill="#f3f7f8"/><path d="M212 156v6l124-62v-6Z" fill="#b7c8cf"/><path d="M212 156l-18-9v6l18 9M222 158v7m35-25v7m35-25v7m35-25v7"/>
+  <path d="M204 143l16 8m-5-13 16 8m-5-14 16 8m-5-14 16 8m-5-13 16 8m-5-14 16 8m-5-13 16 8m-5-14 16 8m-5-13 16 8m-5-14 16 8m-5-13 16 8" stroke="#8599a5" stroke-width="2"/>
+  <path d="M71 111V55m0 6h30v4H71M73 78l23-13M63 114h16" stroke-width="2"/>
+  <path d="M91 66v21q4 6 6-1"/>
+ </g>
+ <use href="#obArm" x="255" y="68"/><use href="#obArm" x="306" y="23" transform="translate(650 34) scale(-1 .87)"/>
+ <g stroke="#ed7134" stroke-width="1.2"><path d="M122 50V22l22-11h26M302 90l53 28h34"/><circle cx="122" cy="50" r="3" fill="#fa813f"/><circle cx="302" cy="90" r="3" fill="#fa813f"/></g>
+</svg>

@@ -2,7 +2,25 @@ standalone.html
 node_modules/
 .env*
 *.csv
+!live/examples/registers.csv
 private/
 target/
 *.redb
 live/edgecloud-data/
+# Local field workspaces, operator credentials and generated verification evidence
+data/
+*.orangebee/
+bot-data/
+pki/
+access.json
+*.pem
+*.pfx
+*.p12
+*.key
+*.der
+*.gguf
+*.log
+__pycache__/
+.venv/
+live/qa/results/
+live/qa/runs/

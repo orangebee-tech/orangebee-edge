@@ -29,6 +29,9 @@ impl Channel {
     }
 }
 pub fn configured(v: &Value) -> R<Vec<Channel>> {
+    if v.get("schema").is_some() || v.get("groups").is_some() {
+        return crate::field::Project::parse(v)?.compile();
+    }
     let inputs = match v.as_array() {
         Some(a) => a.as_slice(),
         None => std::slice::from_ref(v),

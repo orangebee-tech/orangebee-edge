@@ -1,0 +1,598 @@
+/* Workbench pages, including engineering sub-tabs. Keep the 3D view's control sizes. */
+.ob-workbench header {background:white}
+.ob-workbench header .toolbar {padding:0 var(--ob-inset) 0 0;gap:var(--ob-inset)}
+.ob-workbench header .toolbar .logo { width:var(--ob-rail-width);flex:none; align-self:flex-start }
+.ob-workbench header .sectionName {border:0; padding:0;white-space:nowrap}
+.ob-workbench header .modes {margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--ob-detail);font-size:13px}
+.ob-workbench header .modes :is(.lock,time,button,#core) {color:var(--ob-detail);font-size:13px;white-space:nowrap}
+.ob-workbench header .modes time {font:14px var(--ob-clock);border-color:var(--ob-line);padding-left:16px}
+.ob-workbench header .modes button {border-radius:var(--ob-radius);min-height:32px;padding:4px}
+.ob-workbench header .modes button:hover {background:var(--ob-subtle);color:var(--ob-action)}
+.ob-workbench .frame {grid-template-columns:var(--ob-rail-width) minmax(0,1fr)}
+.ob-workbench :is(main,.workmain,.livebench,.bench,.libwrap) {background:var(--ob-canvas)}
+.ob-workbench #projectFiles .ob-draft-tools {
+  display:grid;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--ob-rule)
+}
+.ob-workbench #projectFiles .ob-draft-tools :is(.assetTree,.examples,#tree) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;overflow:visible
+}
+.ob-workbench #projectFiles .ob-draft-tools small {width:100%;font-size:14px;font-weight:600;color:var(--ob-ink)}
+.ob-workbench #projectFiles .ob-draft-tools button {font-size:14px;min-height:36px;padding:6px 12px;max-width:100%;overflow-wrap:anywhere}
+.ob-workbench #projectFiles .ob-draft-tools button::before {display:none}
+.ob-workbench :is(.worktitle h1,.ef-header h1,.libwrap h1,.livebench h1) {font-size:23px;letter-spacing:.01em;font-weight:650;color:var(--ob-ink)}
+.ob-workbench :is(.worktitle h1,.ef-header h1)::before {display:none}
+.ob-workbench #fieldCenter .ef-wrap {padding-inline:var(--ob-inset)}
+.ob-workbench #fieldCenter .ef-header {align-items:center}
+.ob-workbench #fieldCenter #efContent {gap:var(--ob-4)}
+.ob-workbench #fieldCenter .ef-actions .ef-btn {min-height:var(--ob-control)!important}
+.ob-workbench #fieldCenter .ef-btn.ef-link {font:550 14px/1.5 var(--ob-font);color:var(--ob-link);border:0;box-shadow:none}
+.ob-workbench #fieldCenter .ef-btn.ef-blue {background:var(--ob-raised);color:white;border-color:var(--ob-raised)}
+.ob-workbench #fieldCenter .ef-btn.ef-blue:hover {background:var(--ob-raised-hover)}
+.ob-workbench #fieldCenter .ob-search input {padding-left:32px}
+.ob-workbench #fieldCenter .ob-tools :is(select,input) {height:var(--ob-compact);min-height:var(--ob-compact);padding-block:4px;font-size:13px}
+.ob-workbench .ob-result {padding:20px 22px;min-height:124px;gap:16px;position:relative}
+.ob-workbench .ob-result::before {content:""; width:3px;position:absolute;left:-1px;top:16px;bottom:16px;background:var(--tone)}
+.ob-workbench .ob-symbol {height:42px;width:42px;border-radius:var(--ob-radius);color:var(--tone); background:var(--tint)}
+.ob-workbench .ob-statement strong {font-size:clamp(20px,1.6vw,26px);letter-spacing:0}
+.ob-workbench :is(.ob-label,.ob-time,.ob-muted,.ob-explain,.ob-count,.ob-instructions) {color:var(--ob-muted)}
+.ob-workbench .ob-label {font-weight:600}
+.ob-workbench .ob-time,.ob-workbench .ob-num,.ob-workbench .ob-numeral {font-variant-numeric:tabular-nums}
+.ob-workbench .ob-time {font:13px var(--ob-clock)}
+.ob-workbench .ob-flag {width:fit-content}
+.ob-workbench .ob-flag .ob-dot {width:7px;height:7px;border-radius:1px;background:currentColor}
+.ob-workbench .ob-flag.good .ob-dot {border-radius:50%}
+.ob-workbench .ob-flag.warn .ob-dot {transform:rotate(45deg)}
+.ob-workbench .ob-flag.bad .ob-dot {clip-path:polygon(50% 0,100% 100%,0 100%);width:9px;height:9px}
+.ob-workbench .ob-machineHead,.ob-workbench .ob-machineFoot {border-color:var(--ob-rule)}
+.ob-workbench :is(.sheet,.ob-machine) h2,.ob-workbench #fieldCenter .ob-bar h2 {font-size:16px;font-weight:650;letter-spacing:0;color:var(--ob-ink)}
+.ob-workbench :is(.ob-bar,.sheet>.row,.ef-section-head) {padding:14px 18px;border-color:var(--ob-rule)}
+.ob-workbench :is(.metrics5,.sheet,.ob-result,.ob-machine,.ob-shell) {font-variant-numeric:tabular-nums}
+.ob-workbench :is(.metrics5,.sheet,.ef-card,.ef-info,.ef-hint,.ef-sub,.ef-card-icon,.ef-box,.ef-empty,.ef-steps,.ef-drop,.ef-block,.ef-tip,.ef-confirm,.ef-box,.ef-item,
+ .ef-check,.ef-option,.card,.pill,.tile,.group,.note,.tag,.range,.seg,.chip,.part,.tree,.aBar button,.aPanel,.aTools,.aCard,.play5,.status5,.line5,.table5,.flag5,.pill5,
+ .deviceTile,.findDevice,.bench button,.libwrap button,.libraryCard,.ob-none,.ob-sample,.ob-note,.ob-check,#storageNone9,#flow9 article) {
+  border-radius:var(--ob-radius);box-shadow:none
+}
+.ob-workbench :is(.metrics5,.sheet,.ef-card,.card,.deviceTile) {border-color:var(--ob-line);border-radius:var(--ob-panel)}
+.ob-workbench .metrics5>div b {font-family:var(--ob-data);font-weight:600;letter-spacing:0}
+.ob-workbench .sheet .row h2,.ob-workbench .ob-bar h2 {margin-block:0}
+.ob-workbench .sheet .row .link {color:var(--ob-link)}
+.ob-workbench :is(.sheet,.ef-panel) .scroll {min-width:0;overflow:auto}
+.ob-workbench .sheet .scroll :is(th,td) {font-family:var(--ob-font)}
+.ob-workbench #fieldCenter :is(.ob-grid,.ef-table) :is(td,th) {padding-inline:16px}
+.ob-workbench #fieldCenter :is(.ob-grid,.ef-table) th {background:var(--ob-subtle);color:var(--ob-detail)}
+.ob-workbench .ob-result .ef-link {flex:none}
+.ob-workbench .ob-bar .ob-tools {gap:12px}
+.ob-workbench .ob-shell.isWall {border:0;background:transparent}
+.ob-workbench #assembly :is(.aBar,.aGrid) :is(button,select,input) {font-family:var(--ob-font);border-radius:var(--ob-radius)}
+.ob-workbench #assembly :is(input[type=range],input[type=color]) {padding:0}
+.ob-workbench #assembly .aGrid :is(input:not([type=range]),select) {min-height:30px;padding:4px 6px}
+.ob-workbench #assembly .aBar button {min-height:32px;box-shadow:none}
+.ob-workbench :is(.row,.ef-actions,.worktitle,.aBar,.ob-tools) [hidden],.ob-workbench button[hidden] {display:none!important}
+@media(max-width:1180px) {
+  .ob-workbench .ob-result {padding:16px;gap:12px}
+  .ob-workbench .ob-result .ob-symbol {width:36px;height:36px}
+}
+@media(max-width:920px) {
+  .ob-workbench header .toolbar {padding:0 12px 0 0}
+  .ob-workbench header .toolbar .logo {width:auto;padding-inline:12px}
+  .ob-workbench header .toolbar .modes {gap:10px}
+  .ob-workbench header .modes time {padding-left:8px}
+  .ob-workbench header .sectionName {font-size:16px}
+  .ob-workbench .ob-result {min-height:110px;flex-wrap:wrap}
+  .ob-workbench #fieldCenter .ef-header {align-items:flex-start}
+}
+@media(max-width:730px) {
+  .ob-workbench header .toolbar {background:var(--ob-rail);color:white;border:0;padding-inline:12px;gap:6px}
+  .ob-workbench header .toolbar .logo {padding:0;gap:7px;border:0}
+  .ob-workbench header .toolbar .logo .companyMark {width:23px;height:32px}
+  .ob-workbench header .toolbar .logo small {font-size:10px}
+  .ob-workbench header .sectionName,.ob-workbench header .modes time {display:none}
+  .ob-workbench header .modes,.ob-workbench header .modes :is(.lock,time,button,#core) {color:white}
+  .ob-workbench header .modes #origin {color:var(--ob-inverse);background:var(--ob-raised);font-size:12px}
+  .ob-workbench header .toolbar .modes {gap:6px}
+  .ob-workbench #fieldCenter #efContent {gap:12px}
+  .ob-workbench :is(.worktitle h1,.ef-header h1,.libwrap h1,.livebench h1),.ob-workbench[data-page] #fieldCenter h1 {font-size:20px}
+  .ob-workbench #fieldCenter .ob-answers {border:1px solid var(--ob-line);border-radius:var(--ob-panel);background:white;overflow:hidden}
+  .ob-workbench .ob-answers .ob-result {border:0;min-height:0;align-items:center;flex-wrap:nowrap;padding:14px;border-radius:0}
+  .ob-workbench .ob-result+.ob-result {border-top:1px solid var(--ob-rule)}
+  .ob-workbench .ob-result::before {top:12px;bottom:12px;left:0}
+  .ob-workbench .ob-result .ob-symbol {width:30px;height:30px}
+  .ob-workbench .ob-statement strong {font-size:18px}
+  .ob-workbench :is(.ob-bar,.sheet>.row) {padding:12px}
+  .ob-workbench .ob-bar .ob-tools {gap:8px}
+  .ob-workbench #fieldCenter .ob-filters .ef-btn {font-size:13px;padding:6px 9px}
+  .ob-workbench #fieldCenter :is(.ob-grid,.ef-table) :is(td,th) {padding:10px 12px}
+}
+@media(max-width:480px) {
+  .ob-workbench .ob-result .ob-symbol {display:none}
+  .ob-workbench #fieldCenter .ob-filters .ef-btn {padding:6px 8px}
+  .ob-workbench header .toolbar .modes .lock {display:none}
+}
+
+.ob-workbench footer:has(#core:empty) {display:none}
+.ob-workbench footer { background:var(--ob-subtle);color:var(--ob-muted);border-top:1px solid var(--ob-line) }
+body.ob-workbench[data-view=fieldCenter] .content {width:100%;padding:0;margin:0;max-width:none}
+body.ob-workbench[data-view=fieldCenter] #fieldCenter .ef-wrap {max-width:1592px;padding:24px var(--ob-inset)}
+body.ob-workbench[data-view=fieldCenter] #fieldCenter .ob-shell.isWall .ob-bar {padding:0 0 12px}
+.ob-workbench .ob-machine .ob-measure .ob-muted {color:var(--ob-muted)}
+.ob-workbench .metrics5 {gap:0;overflow:hidden;padding:0;background:white}
+.ob-workbench .metrics5>div,.ob-workbench .metrics5>div:first-child {
+  border:0;border-radius:0;background:white;padding:16px 20px
+}
+.ob-workbench .metrics5>div+div {border-left:1px solid var(--ob-rule)}
+.ob-workbench .metrics5>div small {color:var(--ob-muted)}
+.ob-workbench .metrics5 b {color:var(--ob-ink)}
+.ob-workbench .metrics5 .q3 {color:var(--ob-bad)}
+.ob-workbench .metrics5 .q2 {color:var(--ob-warn)}
+.ob-workbench .metrics5 .q0 {color:var(--ob-ok)}
+.ob-workbench #stageText>p:empty {display:none}
+.ob-workbench #fieldCenter .ob-filters .ef-btn[aria-pressed=true]:hover { color:white; background:var(--ob-raised) }
+@media(min-width:731px) {
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) td:last-child { min-width:158px;width:158px }
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) .ob-links {flex-wrap:nowrap;gap:12px}
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) .ob-links .ef-link {white-space:nowrap}
+}
+@media(max-width:730px) {
+  body.ob-workbench[data-view=fieldCenter] #fieldCenter .ef-wrap {padding:16px var(--ob-inset)}
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) td:nth-child(4) .ob-muted:only-child,
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) td:nth-child(5) .ob-time:only-child {font-size:12px}
+  .ob-workbench #fieldCenter .ob-grid .ob-links .ef-btn.ef-link {min-height:32px}
+  .ob-workbench .ef-header .ef-actions {align-self:center}
+}
+@media(max-width:650px) {
+  .ob-workbench .metrics5>div,.ob-workbench .metrics5>div:first-child {padding:12px 14px}
+  .ob-workbench .metrics5>div:nth-child(odd) { border-left:none }
+  .ob-workbench .metrics5>div:nth-child(n+3) { border-top:1px solid var(--ob-rule) }
+  .ob-workbench #alarms .sheet>.row:has(#alarmDevice) {display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,auto);gap:10px}
+  .ob-workbench #alarms .sheet>.row:has(#alarmDevice) h2 {grid-column:1/-1}
+  .ob-workbench #alarms .sheet>.row:has(#alarmDevice) select {width:100%;max-width:100%}
+}
+
+@media(min-width:921px) and (max-width:1140px) {
+  .ob-workbench header .toolbar .logo {width:20%;border-bottom:0}
+  .ob-workbench .frame .rail #apps5 button,.ob-workbench .frame .rail .home11 { height:44px }
+}
+.ob-workbench .sheet button.link { min-height:28px;line-height:1.45 }
+@media(max-width:730px) {
+  .ob-workbench .sheet button.link { min-height:34px }
+  .ob-workbench #fieldCenter .ob-grid:not(.ob-signals) td:nth-child(5) .ob-time {white-space:normal}
+}
+
+/* Actions which pause acquisition require explicit scope and confirmation. */
+.ob-workbench #fieldCenter .ef-btn.danger,.ob-workbench .ef-dialog-actions .danger {
+  color:var(--ob-bad); border-color:#ce968e;background:white
+}
+.ob-workbench #fieldCenter .ef-btn.danger:not(:disabled):hover,.ob-workbench .ef-dialog-actions .danger:not(:disabled):hover {
+  background:var(--ob-bad-bg); border-color:var(--ob-bad); color:var(--ob-bad)
+}
+.ob-workbench #fieldCenter .ef-btn.ef-stop-link {color:var(--ob-bad)}
+.ob-workbench #fieldCenter .ef-btn:disabled,.ob-workbench .ef-dialog-actions button:disabled {
+  background:#e9eef2;color:#657482;border-color:#d5dee5;cursor:not-allowed
+}
+.ob-workbench #fieldCenter #efDialog,.ob-workbench #fieldCenter #efDialogBody .ef-scroll {
+  border-radius:var(--ob-panel);border-color:var(--ob-line)
+}
+.ob-workbench #fieldCenter #efDialog {padding:0;box-shadow:var(--ob-overlay)}
+.ob-workbench #efDialog .ef-modal-head h2 {font-size:18px;margin:0}
+.ob-workbench #efDialog .ef-modal-head {min-height:60px;border-bottom-color:var(--ob-rule)}
+.ob-workbench #efDialogBody .ef-dialog-actions {gap:10px}
+.ob-workbench #efDialogBody :is(.ef-note,.ef-warn,.ef-card,.ef-entry,.ef-check,input,select) {border-radius:var(--ob-radius)}
+.ob-workbench #efDialogBody #efClose {font-size:18px}
+.ob-workbench #alarmDetail .verify10 {background:var(--ob-warn-bg);color:var(--ob-warn);border-radius:var(--ob-radius)}
+.ob-workbench #alarmDetail .hint5 {background:var(--ob-subtle);color:var(--ob-detail);padding:10px 12px;text-align:left;margin-block:8px;font-size:14px}
+.ob-workbench #alarmDetail .obOrigin {margin:8px 0 14px;font-size:13px;color:var(--ob-muted);overflow-wrap:anywhere}
+.ob-workbench #alarmDetail .obOrigin summary {cursor:pointer;color:var(--ob-link);padding:4px 0}
+.ob-workbench #alarmDetail .obOrigin small {margin:6px 0;display:block;line-height:1.7}
+.ob-workbench #alarmDetail .row {gap:8px}
+.ob-workbench #alarmDetail .row :is(small,b) {font-variant-numeric:tabular-nums}
+.ob-workbench #alarmDetail textarea {width:100%;max-width:100%}
+.ob-workbench #alarmRows .q3 { color:var(--ob-bad) }
+.ob-workbench #twin :is(button,select,.hint5) {border-radius:var(--ob-radius)}
+.ob-workbench #fieldCenter :is(button,input,select):focus-visible {outline:2px solid var(--ob-focus);outline-offset:1px}
+.ob-workbench #efDialog .ef-dialog-actions button:focus-visible {outline-offset:2px}
+@media(max-width:640px) {
+  .ob-workbench #efDialog .ef-modal-head {min-height:48px;padding:7px 14px}
+  .ob-workbench #efDialogBody {padding:14px;gap:12px;max-height:calc(90dvh - 58px)}
+  .ob-workbench #efDialogBody .ef-dialog-actions {bottom:-14px}
+  .ob-workbench #efDialog>.ef-modal-head h2 {font-size:16px}
+  .ob-workbench #efDialogBody .ef-dialog-actions .ef-btn {min-height:40px}
+}
+
+.ob-workbench :is(#studio,#monitor) button.link { min-height:28px;line-height:1.5;color:var(--ob-link) }
+@media(max-width:730px) {
+  .ob-workbench :is(#studio,#monitor) button.link { min-height:36px }
+}
+
+/* A short panel must not widen the tab strip when the scrollbar disappears. */
+html {scrollbar-gutter:stable;scroll-padding-top:56px}
+.ob-workbench #tabs7 {position:sticky;top:0;z-index:12}
+@media(min-width:1141px) and (min-height:500px) {
+  html {scroll-padding-top:calc(var(--ob-top) + 56px)}
+  .ob-workbench header {position:sticky;top:0;z-index:15}
+  .ob-workbench .frame .rail {
+    position:sticky;top:var(--ob-top);align-self:start;min-height:calc(100vh - var(--ob-top))
+  }
+  .ob-workbench #tabs7 {top:var(--ob-top)}
+}
+@media(max-width:1140px) and (min-height:500px) {
+  html {scroll-padding-top:102px}
+  .ob-workbench .frame .rail {position:sticky;top:0;height:46px;z-index:14}
+  .ob-workbench #tabs7 {top:46px}
+}
+@media(max-width:1140px) and (min-height:680px) {
+  html {scroll-padding-top:calc(var(--ob-top) + 102px)}
+  .ob-workbench header {position:sticky;top:0;z-index:15}
+  .ob-workbench .frame .rail {top:var(--ob-top)}
+  .ob-workbench #tabs7 {top:calc(var(--ob-top) + 46px)}
+}
+/* An old #map or #library bookmark targets the view below its return button.
+   Reserve room for the complete navigation even on a short, collapsed display. */
+.ob-workbench #panel7 :target {scroll-margin-top:calc(var(--ob-top) + 132px)}
+/* Selectors keep the tab elements in place. Only the marker changes position.
+   Grid size is known from the route table, so layout reads are unnecessary. */
+.ob-workbench #tabs7 {
+  --tab-slot:100px;--tab-start:var(--ob-inset);--tab-index:0;--tab-count:3;
+  display:flex;align-items:center;gap:0;min-height:52px;padding:0 var(--tab-start);
+  margin:0;background:var(--ob-surface);border-bottom:1px solid var(--ob-rule);isolation:isolate
+}
+.ob-workbench #tabs7:has(>:nth-child(4)) {--tab-count:4}
+.ob-workbench #tabs7:has(>:nth-child(2)[aria-selected=true]) {--tab-index:1}
+.ob-workbench #tabs7:has(>:nth-child(3)[aria-selected=true]) {--tab-index:2}
+.ob-workbench #tabs7:has(>:nth-child(4)[aria-selected=true]) {--tab-index:3}
+.ob-workbench #tabs7 [role=tab] {
+  position:relative;display:flex;flex:0 0 var(--tab-slot);align-items:center;justify-content:center;
+  min-height:36px;min-width:0;padding:0;white-space:nowrap;background:transparent;border:0;
+  color:var(--ob-muted);font:550 14px/1.5 var(--ob-font);outline-offset:-2px
+}
+.ob-workbench #tabs7 [role=tab]:not([aria-selected=true]):hover {color:var(--ob-ink);background:var(--ob-subtle)}
+.ob-workbench #tabs7 [role=tab][aria-selected=true] {color:#a83d09;font-weight:650;background:var(--ob-highlight)}
+@supports selector(:has(*)) {
+  .ob-workbench #tabs7 [role=tab][aria-selected=true] {background:transparent}
+  .ob-workbench #tabs7::before,.ob-workbench #tabs7::after {
+    content:"";pointer-events:none;position:absolute;z-index:-1;border-radius:var(--ob-radius);
+    transition:transform 210ms var(--ob-ease)
+  }
+  .ob-workbench #tabs7::before {
+    background:var(--ob-highlight);left:calc(var(--tab-start) + 3px);width:calc(var(--tab-slot) - 6px);
+    top:8px;bottom:8px;transform:translateX(calc(var(--tab-index) * (100% + 6px)))
+  }
+  .ob-workbench #tabs7::after {
+    background:var(--ob-action);left:var(--tab-start);width:var(--tab-slot);bottom:-1px;height:3px;
+    clip-path:inset(0 32% round 4px);transform:translateX(calc(var(--tab-index) * 100%))
+  }
+}
+@media(max-width:680px) {
+  .ob-workbench #tabs7 {--tab-start:0px;--tab-slot:calc(100% / var(--tab-count));min-height:46px}
+  .ob-workbench #tabs7 [role=tab] {font-size:13px;min-height:40px}
+  .ob-workbench #tabs7::before {top:6px;bottom:6px}
+}
+@media(forced-colors:active) {
+  .ob-workbench #tabs7 [role=tab][aria-selected=true] {color:Highlight;outline:2px solid Highlight}
+}
+.ob-workbench #panel7 {min-width:0;outline-offset:-3px}
+.ob-workbench #panel7:focus-visible,.ob-workbench #tabs7 [role=tab]:focus-visible,
+.ob-workbench :is(#return7,.ob-project-link):focus-visible {outline:2px solid var(--ob-focus)}
+.ob-workbench #return7 {
+  display:inline-flex;align-items:center;gap:7px;margin:10px var(--ob-inset) 0;
+  border:0;background:transparent;padding:0;min-height:34px;color:var(--ob-link);
+  font:550 14px/1.5 var(--ob-font)
+}
+@media(min-width:1181px) {
+  body.ob-workbench[data-view=fieldCenter] #return7 {margin-left:max(var(--ob-inset),calc((100% - 1592px) / 2 + var(--ob-inset)))}
+  body.ob-workbench:is([data-view=watch],[data-view=forge]) #return7 {margin-left:max(22px,calc((100% - 1630px) / 2))}
+}
+.ob-workbench #return7:hover {color:var(--ob-action);text-decoration:underline;text-underline-offset:4px}
+.ob-workbench #return7 [aria-hidden] {font-size:19px}
+.ob-workbench :is(#engineering,#empty7) {padding:24px var(--ob-inset);max-width:1592px;margin-inline:auto}
+.ob-workbench :is(#engineering,#empty7) h1 {
+  font:650 23px/1.5 var(--ob-font);padding-inline-start:12px;border-inline-start:4px solid var(--ob-signal);
+  color:var(--ob-ink);margin:0 0 18px;letter-spacing:.01em
+}
+.ob-workbench #empty7 p {color:var(--ob-muted);margin-block:0 20px}
+.ob-workbench .ob-project-groups {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.ob-workbench .ob-project-groups article {
+  min-width:0;padding:0;background:var(--ob-surface);border:1px solid var(--ob-rule);border-radius:var(--ob-radius)
+}
+.ob-workbench .ob-project-groups h2 {
+  display:flex;align-items:center;gap:10px;font:650 16px/1.5 var(--ob-font);
+  color:var(--ob-ink);background:var(--ob-subtle);padding:14px 18px;margin:0
+}
+.ob-workbench .ob-project-link {
+  width:100%;min-width:0;min-height:74px;height:auto;display:flex;justify-content:space-between;
+  align-items:center;gap:12px;padding:13px 18px;white-space:normal;text-align:left;
+  border:0;border-top:1px solid var(--ob-rule);border-radius:0;background:var(--ob-surface);
+  color:var(--ob-ink);outline-offset:-3px
+}
+.ob-workbench .ob-project-link:hover {background:var(--ob-subtle);color:var(--ob-action)}
+.ob-workbench .ob-project-link:hover svg {color:inherit}
+.ob-workbench .ob-project-link strong {display:block;font:600 15px/1.5 var(--ob-font)}
+.ob-workbench .ob-project-link small {display:block;font:400 13px/1.6 var(--ob-font);color:var(--ob-muted);margin-top:3px}
+.ob-workbench .ob-project-groups svg {color:var(--ob-detail);flex:none}
+.ob-workbench #fieldCenter .ob-tools .ef-link {gap:7px;padding:4px;min-height:34px}
+.ob-workbench #fieldCenter .ob-tools .ef-link:hover {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1110px) {
+  .ob-workbench .ob-project-groups {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ob-workbench .ob-project-groups article:last-child {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ob-workbench .ob-project-groups article:last-child h2 {grid-column:1/-1}
+}
+@media(max-width:680px) {
+  .ob-workbench :is(#engineering,#empty7) {padding-block:16px}
+  .ob-workbench :is(#engineering,#empty7) h1 {font-size:20px;margin-bottom:14px}
+  .ob-workbench .ob-project-groups,.ob-workbench .ob-project-groups article:last-child {grid-template-columns:minmax(0,1fr);gap:0}
+  .ob-workbench .ob-project-groups {gap:12px}
+  .ob-workbench .ob-project-groups h2 {font-size:15px;padding:10px 14px}
+  .ob-workbench .ob-project-link {min-height:66px;padding:9px 14px}
+  .ob-workbench #return7 {margin-top:6px;min-height:38px}
+}
+
+/* Shared work surfaces. Indicate interactivity on the action, not on a static readout. */
+.ob-workbench #panel7 :is(.sheet,.ob-machine,.ob-shell:not(.isWall),.ob-result,.metrics5,.deviceTile,
+  .ef-panel,.ef-card,.ef-empty,.ef-stat,.ef-protocol-panel,.ef-protocol-head,.ob-project-groups article),
+.ob-workbench #fieldCenter .ob-onboard {
+  border-color:var(--ob-rule);border-radius:var(--ob-panel);box-shadow:var(--ob-surface-shadow)
+}
+.ob-workbench .ob-result::before {left:0;top:22px;bottom:22px;border-radius:6px}
+.ob-workbench .ob-result .ob-symbol {border-radius:12px}
+.ob-workbench :is(.ob-flag,.ef-pill,.status5,.pill5,.flag5,.tag,.chip,.ob-badge,.ef-origin) {border-radius:var(--ob-badge)}
+.ob-workbench .frame .rail #apps5 button.active {background:#304655;box-shadow:none}
+.ob-workbench .frame .rail #apps5 button.active:hover {background:#354e60}
+.ob-workbench .frame .rail #apps5 button.active .obNavIcon {color:var(--ob-signal)}
+.ob-workbench .frame .rail #apps5 button:not(.active):hover .obNavIcon {color:white}
+.ob-workbench .rail .obNavIcon,#bot .obNavIcon {transition:color var(--ob-fast) ease}
+.ob-workbench header .modes button:not(:disabled) {padding:6px 9px}
+.ob-workbench header .modes button:hover {color:var(--ob-ink);background:var(--ob-subtle)}
+.ob-workbench .toolbar .modes time {font-variant-numeric:tabular-nums}
+@media (min-width:1141px) {
+  .ob-workbench .frame .rail #apps5 {position:relative}
+  @supports selector(:has(*)) {
+  .ob-workbench .frame .rail #apps5::after {
+    content:"";pointer-events:none;position:absolute;top:11px;left:0;width:3px;height:20px;
+    border-radius:6px;background:var(--ob-signal);transform:translateY(0);transition:transform 200ms var(--ob-ease)
+  }
+  .ob-workbench .frame .rail #apps5:has(>:nth-child(2).active)::after {transform:translateY(46px)}
+  .ob-workbench .frame .rail #apps5:has(>:nth-child(3).active)::after {transform:translateY(92px)}
+  .ob-workbench .frame .rail #apps5:has(>:nth-child(4).active)::after {transform:translateY(138px)}
+  .ob-workbench .frame .rail #apps5:not(:has(>.active))::after {display:none}
+  }
+}
+@media(max-width:1140px) {
+  .ob-workbench .frame .rail #apps5 {gap:0}
+  .ob-workbench .frame .rail #apps5 button,.ob-workbench .frame .rail .home11 {height:38px;min-height:38px}
+  .ob-workbench .frame .rail #apps5 button.active {color:#ffb481}
+}
+@media(max-width:730px) {
+  .ob-workbench header .modes button:not(:disabled) {padding:4px 5px}
+  .ob-workbench header .modes button:hover {color:white;background:var(--ob-raised)}
+  .ob-workbench #fieldCenter .ob-answers {gap:10px;overflow:visible;border:0;background:transparent}
+  .ob-workbench #fieldCenter .ob-answers .ob-result {border:1px solid var(--ob-rule);border-radius:var(--ob-panel)}
+}
+.ob-workbench .ob-project-groups article {padding:8px}
+.ob-workbench .ob-project-groups h2 {padding:13px 12px;background:var(--ob-subtle);border-radius:10px;margin-bottom:5px}
+.ob-workbench .ob-project-groups h2 svg {color:var(--ob-link)}
+.ob-workbench .ob-project-link {border:0;position:relative;padding-inline:12px}
+.ob-workbench .ob-project-link+.ob-project-link::before {
+  content:"";position:absolute;top:0;inset-inline:12px;height:1px;background:var(--ob-rule)
+}
+.ob-workbench .ob-project-link svg {transition:translate 160ms var(--ob-ease),color var(--ob-fast) ease}
+.ob-workbench .ob-project-link:hover svg {translate:3px 0}
+.ob-workbench .ob-project-link:hover::before,.ob-workbench .ob-project-link:hover+.ob-project-link::before {opacity:0}
+.ob-workbench .ob-project-link:hover {background:#fff5ee}
+.ob-workbench :is(.ef-choice,.ef-protocol-drop,.ef-choice-icon,.ef-drop) {
+  transition:background-color var(--ob-fast),border-color var(--ob-fast),box-shadow var(--ob-fast),scale var(--ob-fast)
+}
+.ob-workbench #fieldCenter .ef-choice:hover {border-color:#dda484;background:#fffaf6}
+.ob-workbench .ef-dialog-actions,.ob-workbench .actions {gap:10px}
+.ob-workbench #fieldCenter #efDialog {border-radius:var(--ob-dialog)}
+.ob-workbench #efDialogBody :is(.ef-check,.ef-note,.ef-tip,.ef-section) {border-radius:var(--ob-radius)}
+.ob-workbench :is(.sheet,.ef-card,.ef-panel) .scroll {scrollbar-width:thin;scrollbar-color:#becad5 transparent}
+.ob-workbench .sheet :is(button.link,.textAction) {text-underline-offset:3px}
+.ob-workbench #return7 {padding:4px 8px;gap:6px}
+.ob-workbench #return7:hover {background:#e5edf3;color:var(--ob-link);text-decoration:none}
+.ob-workbench #return7 [aria-hidden] {transition:translate 160ms var(--ob-ease)}
+.ob-workbench #return7:hover [aria-hidden] {translate:-2px 0}
+.ob-workbench .ef-loading {border-color:transparent;background:transparent;box-shadow:none}
+@media(prefers-reduced-motion:no-preference) {
+  .ob-workbench .ef-loading {animation:ob-wait-in 130ms ease 110ms backwards}
+}
+@keyframes ob-wait-in {from {opacity:0}}
+@media (forced-colors:active) {
+  .ob-workbench .ob-project-link {border:1px solid ButtonText}
+}
+
+/* Obsolete values must not flash while a newly opened view requests fresh data. */
+.ob-workbench #panel7[aria-busy=true] :is(#watch,#alarms,#twin)>:not(.worktitle,#map7) {visibility:hidden}
+.ob-workbench #panel7[aria-busy=true] {cursor:progress}
+.ob-workbench #panel7[aria-busy=true] :is(#watch,#alarms,#twin)>.worktitle {position:relative}
+.ob-workbench:not([data-page=mapping]) #panel7[aria-busy=true] :is(#watch,#alarms,#twin)>.worktitle::after {
+  content:"正在读取…";position:absolute;inset:calc(100% + 18px) auto auto 0;z-index:1;color:var(--ob-muted);font:13px/1.5 var(--ob-font)
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ob-workbench:not([data-page=mapping]) #panel7[aria-busy=true] :is(#watch,#alarms,#twin)>.worktitle::after {
+    animation:ob-wait-in 140ms ease 140ms backwards
+  }
+}
+
+/* Binding editor: same process order on the line, in the overview and on a phone. */
+.ob-workbench #map7 {width:100%;max-width:1456px}
+.ob-workbench #map7 #bind5 {
+  max-width:none;padding:clamp(16px,2vw,28px);overflow:visible;border-radius:var(--ob-panel)
+}
+.ob-workbench #bind5 .row {padding:0;gap:12px;align-items:center;border:0}
+.ob-workbench #bind5 .binding-title,.ob-workbench #bind5 .binding-head,.ob-workbench #binds label {
+  display:flex;align-items:center;min-width:0;gap:10px;margin:0
+}
+.ob-workbench #bind5 h2 {font-size:18px}
+.ob-workbench #bindingCount,.ob-workbench .binding-state {
+  font:500 13px/1.5 var(--ob-font);padding:3px 9px;border-radius:var(--ob-badge);
+  color:var(--ob-detail);background:var(--ob-rest-bg);white-space:nowrap
+}
+.ob-workbench #bindingCount {font-variant-numeric:tabular-nums}
+.ob-workbench #bind5 #bindingHint {margin:4px 0 22px;color:var(--ob-muted);line-height:1.65}
+.ob-workbench #binds {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.2vw,36px)}
+.ob-workbench .binding-cell {
+  min-width:0;position:relative;display:flex;flex-direction:column;gap:12px;
+  background:var(--ob-surface);padding:18px;border-radius:var(--ob-panel);
+  border:1px solid var(--ob-line);transition:border-color 140ms ease,box-shadow 140ms ease
+}
+.ob-workbench .binding-head,.ob-workbench .binding-caption,.ob-workbench .binding-footer {
+  display:flex;justify-content:space-between;align-items:center
+}
+.ob-workbench #binds .binding-label {cursor:pointer}
+.ob-workbench #binds .binding-label>span {
+  border-radius:8px;padding:4px 7px;font:600 14px/1.3 var(--ob-data);
+  background:var(--ob-rail);color:white;letter-spacing:.06em
+}
+.ob-workbench #binds .binding-label strong {font:650 16px/1.5 var(--ob-font);color:var(--ob-ink)}
+.ob-workbench .binding-art {
+  display:grid;place-items:center;min-width:0;height:clamp(138px,13vw,192px);border-radius:10px;
+  background-color:#f4f7fa;background-image:radial-gradient(#dbe4eb .8px,transparent .9px);background-size:14px 14px
+}
+.ob-workbench .binding-art svg {display:block;width:100%;height:100%;max-height:inherit;min-height:0;max-width:100%}
+.ob-workbench .binding-cell:not(:last-child)::after {
+  content:"";position:absolute;pointer-events:none;top:46%;left:calc(100% + clamp(6px,.75vw,13px));
+  width:7px;height:7px;border:solid #8a9fb0;border-width:2px 2px 0 0;transform:rotate(45deg)
+}
+.ob-workbench .binding-caption {font:500 13px/1.6 var(--ob-font);color:var(--ob-detail);margin-bottom:6px}
+.ob-workbench .binding-detail {color:var(--ob-muted)}
+.ob-workbench #bind5 #binds select {
+  display:block;min-width:0;max-width:100%;width:100%;min-height:40px;font:14px/1.5 var(--ob-font);
+  padding:8px 32px 8px 12px;text-overflow:ellipsis
+}
+.ob-workbench .binding-cell:focus-within {border-color:#99b8cb;box-shadow:0 0 0 3px #4072940c}
+.ob-workbench .binding-cell[data-state=edited] .binding-state {background:var(--ob-warn-bg);color:var(--ob-warn)}
+.ob-workbench .binding-cell[data-state=bound] .binding-state {background:var(--ob-ok-bg);color:var(--ob-ok)}
+.ob-workbench .binding-cell[data-state=error] {border-color:#dc9b92}
+.ob-workbench .binding-cell[data-state=error] .binding-state {background:var(--ob-bad-bg);color:var(--ob-bad)}
+.ob-workbench #bind5 select[aria-invalid=true] {border-color:var(--ob-bad);box-shadow:0 0 0 3px #ac302411}
+.ob-workbench .binding-footer {gap:16px;border-top:1px solid var(--ob-rule);margin-top:24px;padding-top:20px}
+.ob-workbench .binding-info {font-size:14px;line-height:1.6;color:var(--ob-muted)}
+.ob-workbench #bindingError {color:var(--ob-bad);font-weight:550}
+.ob-workbench #bind5 .actions {flex:none;gap:10px;margin:0}
+.ob-workbench #bind5 .actions button {min-height:40px;padding-inline:16px}
+.ob-workbench #bind5 .actions button:disabled {opacity:1;color:#697c89;background:#f1f5f7;border-color:var(--ob-rule)}
+@media(max-width:1220px) {
+  .ob-workbench .binding-cell {padding:14px}
+  .ob-workbench #binds {gap:22px}
+  .ob-workbench .binding-cell:not(:last-child)::after {left:calc(100% + 6px)}
+}
+@media(max-width:840px) {
+  .ob-workbench #binds {grid-template-columns:minmax(0,1fr);gap:12px}
+  .ob-workbench #binds .binding-cell {
+    display:grid;grid-template-columns:clamp(85px,24vw,160px) minmax(0,1fr);gap:8px 16px;padding:12px
+  }
+  .ob-workbench .binding-art {grid-row:1/3;grid-column:1;height:auto;min-height:90px}
+  .ob-workbench .binding-art svg {width:100%;height:auto;max-height:114px}
+  .ob-workbench .binding-cell:not(:last-child)::after {display:none}
+  .ob-workbench #bind5 .binding-caption {margin:0 0 4px}
+  .ob-workbench #bind5 .binding-footer {margin-top:16px;flex-wrap:wrap}
+}
+@media(max-width:540px) {
+  .ob-workbench #map7 #bind5 {padding:14px}
+  .ob-workbench #bind5 .row {flex-wrap:wrap;gap:6px}
+  .ob-workbench #bind5 h2 {font-size:16px}
+  .ob-workbench #bind5 #bindingHint {margin:6px 0 14px;font-size:13px}
+  .ob-workbench #bind5 .binding-title {gap:6px}
+  .ob-workbench #bind5 .row button {padding-inline:6px;font-size:13px}
+  .ob-workbench #binds .binding-cell {padding:10px;grid-template-columns:76px minmax(0,1fr);column-gap:9px}
+  .ob-workbench #binds label {gap:6px}
+  .ob-workbench #binds .binding-label strong {font-size:15px}
+  .ob-workbench #binds .binding-label>span {font-size:12px;padding:3px 5px}
+  .ob-workbench :is(.binding-state,#bindingCount) {padding:2px 6px;font-size:12px}
+  .ob-workbench #bind5 .binding-info {font-size:13px}
+  .ob-workbench #bind5 .binding-footer {gap:10px;padding-top:14px}
+  .ob-workbench #bind5 .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .ob-workbench #bind5 .actions button {padding-inline:5px}
+}
+@media(max-width:370px) {
+  .ob-workbench #binds .binding-cell {grid-template-columns:minmax(0,1fr);gap:7px}
+  .ob-workbench .binding-art {display:none}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  :root:not([data-motion=smooth]) .ob-workbench #tabs7::before {display:none}
+  :root:not([data-motion=smooth]) .ob-workbench #tabs7 [role=tab][aria-selected=true] {background:var(--ob-highlight)}
+}
+.ob-workbench #help .motion-settings {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;background:var(--ob-subtle);border-radius:var(--ob-panel);margin-block:16px
+}
+.ob-workbench #help .motion-settings label {font:600 14px/1.5 var(--ob-font);color:var(--ob-ink)}
+.ob-workbench #help .motion-settings select {width:auto;min-width:min(170px,100%);max-width:100%}
+.ob-workbench #fieldCenter .ef-wrap #efContent .ob-answers .ob-result {border-radius:var(--ob-panel)}
+
+/* The editor fills the remaining height. On small screens the canvas has a
+   bounded viewport and the parts tray and inspector stay in normal flow. */
+@media(min-width:851px) {
+  .ob-workbench #assembly .aGrid {
+    --row-nav:0px;
+    height:calc(100dvh - var(--ob-top) - var(--row-nav) - 52px - 58px);
+    min-height:444px
+  }
+}
+@media(min-width:851px) and (max-width:1140px) {
+  .ob-workbench #assembly .aGrid {--row-nav:46px}
+}
+.ob-workbench #assembly :is(.shelf6,#propPanel6) {background:var(--ob-subtle)}
+.ob-workbench #assembly :is(#right6,#parts6,#talk6) {scrollbar-width:thin;scrollbar-color:#b4c5d1 transparent}
+.ob-workbench #assembly #tabs6 {
+  gap:2px;padding:3px;margin:9px 8px 0;background:#e7eef3;border:0;border-radius:12px
+}
+.ob-workbench #assembly #tabs6 button {
+  font:550 12px/1.35 var(--ob-font);min-width:0;padding:6px 0;background:transparent;color:var(--ob-detail)
+}
+.ob-workbench #assembly #tabs6 button:not([aria-pressed=true]):hover {color:var(--ob-action);background:var(--ob-highlight)}
+.ob-workbench #assembly #tabs6 [aria-pressed=true] {color:white;background:var(--ob-raised);box-shadow:none}
+.ob-workbench #assembly #search6 {margin:10px 8px}
+.ob-workbench #parts6 .aTile {border-color:var(--ob-rule);padding:6px 2px;color:var(--ob-ink)}
+.ob-workbench #parts6 .aTile:hover {background:#fff8f3;border-color:#e7ab87}
+.ob-workbench #assembly :is(#status6,#selected6) {border-radius:var(--ob-badge)}
+.ob-workbench #assembly #proposal6 {border-radius:var(--ob-panel);box-shadow:var(--ob-overlay);overflow:auto}
+.ob-workbench #assembly #tools6 {
+  gap:2px;border:1px solid var(--ob-line);background:var(--ob-surface);
+  padding:3px;box-shadow:0 2px 8px #18263710;border-radius:12px
+}
+.ob-workbench #assembly #tools6 button {
+  font-size:13px;background:transparent;border:0;padding:5px 9px;min-width:32px;color:var(--ob-ink)
+}
+.ob-workbench #assembly #tools6 button:hover {background:var(--ob-subtle);color:var(--ob-action)}
+.ob-workbench #assembly #send6 {
+  border-color:var(--ob-input);border-radius:var(--ob-panel);background:var(--ob-surface);
+  transition:border-color var(--ob-fast),box-shadow var(--ob-fast)
+}
+.ob-workbench #assembly #send6:focus-within {
+  border-color:var(--ob-focus);box-shadow:0 0 0 3px rgb(8 112 179 / 12%);outline:none
+}
+.ob-workbench #assembly #question6:focus {box-shadow:none;outline:none}
+.ob-workbench #assembly #prompts6 button {background:var(--ob-subtle);color:var(--ob-detail);min-height:28px}
+.ob-workbench #assembly #prompts6 button:hover {color:var(--ob-action);background:var(--ob-highlight)}
+.ob-workbench #assembly #propPanel6 .actions {gap:5px;flex-wrap:wrap}
+.ob-workbench #assembly #propPanel6 .actions button {flex:1 0 auto;padding-inline:7px}
+@media(min-width:851px) and (max-height:850px) {
+  .ob-workbench #assembly #chat6 {min-height:278px;padding-block:10px}
+  .ob-workbench #assembly #question6 {height:44px}
+  .ob-workbench #assembly #propPanel6 {padding-block:7px 10px}
+}
+@media(max-width:850px) {
+  .ob-workbench #assembly :is(#right6,.shelf6) {border:0;border-top:1px solid var(--ob-rule)}
+  .ob-workbench #assembly #tabs6 button {font-size:13px;min-height:36px}
+  .ob-workbench #assembly .aBar {padding:8px 12px}
+  .ob-workbench #assembly :is(#parts6,#parts6.treeList6) {gap:7px}
+  .ob-workbench #assembly #parts6 .aTile {width:98px;height:auto}
+  .ob-workbench #assembly #tools6 button {min-height:35px;min-width:35px}
+  .ob-workbench #assembly #propPanel6 .actions button {min-height:36px}
+}
+@media(max-width:610px) {
+  .ob-workbench #assembly .aBar {
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:5px;padding:7px 9px 9px
+  }
+  .ob-workbench #assembly .aBar h1 {grid-column:span 3}
+  .ob-workbench #assembly .aBar .actions {display:contents}
+  .ob-workbench #assembly .aBar button {padding:4px 1px;min-width:0;min-height:36px}
+  .ob-workbench #assembly #tools6 button {padding:4px 7px}
+  .ob-workbench #assembly #bottom6 {flex-wrap:wrap;height:auto;padding-block:8px;gap:6px 12px}
+}
+@media(forced-colors:active) {
+  .ob-workbench #assembly #tabs6 [aria-pressed=true],.ob-workbench #assembly #send6:focus-within {
+    outline:2px solid Highlight
+  }
+}

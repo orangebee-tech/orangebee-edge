@@ -113,7 +113,7 @@ fn run() -> Result<()> {
     let edge_path =
         Path::new(&env::var_os("OB_EDGE_DIR").ok_or("missing edge directory")?).join("edge.redb");
     assert!(!edge_path.exists() && !path.exists());
-    let queue = opt("LOAD_QUEUE", QUEUE as u64, 1, 8192)? as usize;
+    let queue = opt("LOAD_QUEUE", QUEUE as u64, 1, 16384)? as usize;
     let batch = opt("LOAD_BATCH", BATCH as u64, 1, 1024)? as usize;
     LIMITS.set((queue, batch)).unwrap();
     let archive = Archive::start()?.unwrap();
@@ -230,7 +230,12 @@ fn run() -> Result<()> {
         .max()
         .unwrap();
     let micros = |a: Instant, b: Instant| b.duration_since(a).as_micros() as u64;
+    let flow = flags.flow.lock().unwrap().report();
+    assert_eq!(flow["offered"], offered as u64);
+    assert_eq!(flow["committed"], s.last);
+    assert_eq!(flow["uncommitted"], 0);
     let report = json!({
+        "stages":flow,
         "rate":rate,"seconds":seconds,"width":width,"burst":burst,"online":online,
         "queue":queue,"batch":batch,
         "producers":N,"channels":CHANNELS,"level":archive.store.config.level,

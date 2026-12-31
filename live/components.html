@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>橙蜂智能 · 工业界面组件规范</title>
+<style>
+/* SHARED */
+*{box-sizing:border-box}
+body{font:15px/1.65 var(--ob-font)}
+:is(h1,h2,h3,p){margin:0}
+h1{font:650 clamp(24px,3vw,34px)/1.4 var(--ob-font);letter-spacing:.02em}
+h2{font:650 19px/1.4 var(--ob-font);display:flex;align-items:center;gap:12px}
+h2:before{content:attr(data-index);font:600 14px var(--ob-clock);color:var(--ob-action);border-left:3px solid var(--ob-signal);padding-left:9px}
+h3{font:650 15px/1.5 var(--ob-font);margin-bottom:9px}
+p,small{color:var(--ob-muted)}
+header{background:var(--ob-rail);color:white}
+header>div,main,footer{width:min(1224px,calc(100% - 64px));margin:auto}
+header>div{display:flex;align-items:center;gap:14px;min-height:64px}
+header img{width:30px;height:40px;object-fit:contain}
+header b{letter-spacing:.08em;font-size:18px;line-height:1.2}
+header b small{display:block;color:var(--ob-dim);font-size:11px;letter-spacing:.075em;margin-top:4px;font-weight:500}
+header span{margin-left:auto;font-size:13px;letter-spacing:.08em;color:var(--ob-inverse)}
+nav{display:flex;gap:22px;margin-bottom:20px;border-bottom:1px solid var(--ob-line);overflow:auto;scrollbar-width:thin}
+nav a{padding:14px 1px 11px;text-decoration:none;font-weight:600;color:var(--ob-detail);border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}
+nav a:hover,nav a[aria-current]{color:var(--ob-action);border-color:var(--ob-action)}
+.intro{display:flex;align-items:center;justify-content:space-between;background:#1d3647;color:white;padding:26px 32px;margin-top:24px;border-radius:4px;position:relative;isolation:isolate;overflow:hidden}
+.intro>svg{height:99%;position:absolute;bottom:0;right:0;width:min(42%,450px);z-index:-1}
+.intro>svg #obGrid path{stroke:#618497}
+.intro div{max-width:62%}
+.intro p{color:#d7e3ec;font-size:15px;margin-top:10px}
+.intro small{display:flex;align-items:center;gap:10px;color:#c2d9e5;margin-bottom:10px;letter-spacing:.065em}
+.intro small:before{content:"";width:24px;height:3px;background:var(--ob-signal)}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+section.ob-surface{min-width:0;padding:22px 24px;scroll-margin-top:18px}
+.wide{grid-column:1/-1}
+section>p{margin:9px 0 16px;font-size:14px}
+.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin-top:16px}
+.swatches div{min-width:0}
+.swatches i{display:block;height:50px;border:1px solid #102b4214;border-radius:var(--ob-radius);margin-bottom:8px}
+.swatches b{font-size:14px;font-weight:600;display:block}
+.swatches code,code{font:13px var(--ob-clock);color:var(--ob-muted)}
+.swatches small{font-size:13px;display:block;padding-top:3px}
+.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.examples{display:grid;gap:18px;margin-top:18px}
+.sample{display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--ob-rule);padding-bottom:9px}
+.sample>small{width:85px;flex:none;font:13px var(--ob-clock)}
+.sample strong{font-size:23px;line-height:1.4}
+.sample b{font-size:16px}
+.sample .number{font:600 25px/1.2 var(--ob-data)}
+.number small{font:13px var(--ob-font)}
+.legend{font-size:13px;padding-top:10px}
+.gauge{display:flex;gap:16px;align-items:end;padding-top:12px}
+.gauge i{display:grid;gap:5px;font:13px var(--ob-clock);color:var(--ob-detail);text-align:center}
+.gauge i:before{content:"";width:var(--size);border-radius:1px;display:block;height:12px;background:#3c6077;margin:auto}
+.inline .ob-input{min-width:0;max-width:100%}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fields label{font-size:14px;min-width:0;font-weight:600}
+.fields :is(input,select){margin-top:7px;width:100%}
+.fields small{display:block;font-size:13px;margin-top:4px}
+[role=alert]{color:var(--ob-bad)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toolbar output{color:var(--ob-muted);font-size:13px}
+.tablebox{border:1px solid var(--ob-line);overflow:auto;margin-top:14px;border-radius:var(--ob-panel)}
+.ob-table{width:100%;min-width:665px}
+.ob-table tr:last-child td{border-bottom:0}
+.ob-table td:nth-child(2){font-weight:600}
+.ob-table td:nth-child(4){font-family:var(--ob-clock);white-space:nowrap}
+.ob-table tbody td:last-child{width:110px}
+.ob-table td .ob-button{white-space:nowrap}
+.ob-dialog{width:410px}
+.ob-dialog p{min-height:56px}
+.ob-dialog .inline{margin-top:22px;justify-content:flex-end}
+.usage{border-top:1px solid var(--ob-rule);padding-top:14px;margin-top:15px;font-size:14px;color:var(--ob-muted)}
+.usage strong{color:var(--ob-ink)}
+footer{padding:22px 0 36px;font-size:13px;color:var(--ob-muted)}
+@media(max-width:970px){.swatches{grid-template-columns:repeat(4,minmax(0,1fr))}.board{grid-template-columns:1fr}.intro{padding:24px}.intro div{max-width:66%}}
+@media(max-width:620px){
+  header>div,main,footer{width:calc(100% - 24px)}
+  .intro{margin-top:12px;padding:18px 16px}.intro div{max-width:none}.intro p{font-size:14px;max-width:67%}
+  .intro>svg{width:45%;height:auto;right:-24px}
+  header span{font-size:12px;letter-spacing:.015em}
+  header>div{gap:8px}
+  .swatches{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .swatches i{height:34px}
+  section.ob-surface{padding:16px 14px}
+  .fields{grid-template-columns:1fr}
+  .ob-segment button{font-size:13px;padding:6px 10px}
+  .sample{gap:8px}.sample>small{width:65px}.gauge{gap:10px}.gauge i{font-size:12px}
+}
+@media print{body{print-color-adjust:exact}header>div,main,footer{width:100%}section.ob-surface{break-inside:avoid}.ob-table{min-width:0}nav{display:none}}
+</style>
+</head>
+<body class="ob-sheet">
+<header><div><img src="data:image/png;base64,@@LOGO@@" alt=""><b>橙蜂智能<small>Industrial AI OS</small></b><span>设计与研发参考</span></div></header>
+<main>
+<div class="intro"><div><small>设备接入　/　实时监控　/　报警管理　/　数字孪生</small>
+<h1>工业界面组件规范</h1><p>先看设备是否持续更新，再看读数是否经过核对。所有页面用相同的颜色、文字和操作顺序表达同一件事。</p></div><!-- FACTORY --></div>
+<nav aria-label="规范章节"><a href="#palette" aria-current="location">配色</a><a href="#type">文字与尺寸</a><a href="#controls">操作</a><a href="#states">状态与表格</a><a href="#form">输入校验</a><a href="#review">弹窗与反馈</a></nav>
+<div class="board">
+<section class="wide ob-surface" id="palette">
+<h2 data-index="01">配色与用途</h2><p>深色导航固定工作位置。白色面板承载信息。橙色标记操作，状态另配形状和文字。</p>
+<div class="swatches" id="swatches"></div>
+</section>
+<section id="type" class="ob-surface">
+<h2 data-index="02">文字与尺寸</h2>
+<div class="examples">
+<div class="sample"><small>23 px</small><strong>设备状态</strong></div>
+<div class="sample"><small>16 px</small><b>当班进度</b></div>
+<div class="sample"><small>14 px</small><span style="font-size:14px">上次与仪表核对一致</span></div>
+<div class="sample"><small>数值</small><span class="number">24.68 <small>MPa</small></span><code>09:32:17</code></div>
+</div>
+<p class="legend">间距以 4 px 为单位。按钮与表单控件用 9 px 圆角，状态标签 7 px，面板 14 px，弹窗 18 px。</p>
+<div class="gauge" aria-label="间距示例，单位为像素"></div>
+</section>
+<section id="controls" class="ob-surface">
+<h2 data-index="03">操作层级</h2>
+<p>一个操作区保留一个主要动作。可以点选下方样例，体验悬停、焦点、按下和禁用状态。</p>
+<div class="examples">
+<div><h3>确认、返回与高影响操作</h3>
+<div class="inline"><button class="ob-button primary" id="example">查看示例</button><button class="ob-button" id="jump">核对读数</button><button class="ob-button danger" id="stop">停止采集</button><button class="ob-button" disabled>已停用</button></div></div>
+<div><h3>尺寸</h3><div class="inline"><button class="ob-button small" data-demo="行内操作">紧凑 32</button><button class="ob-button" data-demo="常规操作">标准 36</button><button class="ob-button large" data-demo="主要表单">大号 40</button></div></div>
+<div class="usage"><strong>触屏适配</strong>　手机端标准按钮 40 px，紧凑按钮 36 px。只读查看直接打开，影响采集的变更先展示范围。</div>
+</div></section>
+<section id="states" class="ob-surface wide">
+<h2 data-index="04">状态、筛选与表格</h2><p>下方是示例数据。筛选只改变显示范围，已停止或失效的读数用长横线表示，实测零值保留数字。</p>
+<div class="toolbar"><div class="ob-segment" role="group" aria-label="示例设备筛选"><button aria-pressed="true" data-kind="all">全部</button><button aria-pressed="false" data-kind="issue">需处理</button><button aria-pressed="false" data-kind="idle">未采集</button></div><output id="total" aria-live="polite"></output></div>
+<div class="tablebox" tabindex="0" role="region" aria-label="设备数据示例，可横向滚动">
+<table class="ob-table"><thead><tr><th>设备</th><th>采集状态</th><th>最新读数</th><th>更新时间</th><th>数据核对</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="usage"><strong>状态独立表达</strong>　有读数只说明当前数据可用。核对结论只覆盖带时间的人工对照记录。采集暂停、设备无响应和读数为零必须能区分。</div>
+</section>
+<section class="ob-surface" id="form"><h2 data-index="05">输入与校验</h2>
+<p>填写一个 0 到 40 之间的压力值。越界时保留原输入，在出错的字段下说明如何修正。</p>
+<div class="fields">
+<label>参考压力（MPa）<input id="reference" class="ob-input" type="text" inputmode="decimal" aria-describedby="reason" placeholder="0 – 40" value="45" aria-invalid="true"><small id="reason" role="alert">请填写 0 至 40 MPa 的数值。</small></label>
+<label>核对依据<select class="ob-input" id="method"><option>现场仪表</option><option>检定记录</option></select></label>
+</div>
+<div class="inline" style="margin-top:16px"><button class="ob-button primary" id="check">检查输入</button><button class="ob-button" id="reset">重置示例</button></div>
+</section>
+<section class="ob-surface" id="review"><h2 data-index="06">弹窗与操作反馈</h2>
+<p>写清操作对象和影响范围。常规确认使用橙色，停止操作使用红色文字与明确动词。焦点先落在取消，关闭后回到原按钮。</p>
+<button class="ob-button" id="confirm">预览停止确认</button>
+<div class="usage" id="status" role="status">演示只在本页生效，不连接设备，也不会修改任何工程。</div>
+</section>
+</div>
+</main>
+<footer>橙蜂智能　/　OrangeBee Industrial AI OS　　离线组件样例 · 版本 @@VERSION@@</footer>
+<dialog class="ob-dialog" id="dialog" aria-labelledby="title" aria-describedby="message">
+  <h2 id="title"></h2><p id="message"></p>
+  <div class="inline"><button class="ob-button" autofocus id="back">取消</button><button class="ob-button danger" id="accept">确认停止</button></div>
+</dialog>
+<script>
+'use strict';
+const find=id=>document.getElementById(id);
+const css=getComputedStyle(document.documentElement);
+const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+for(const [token,label,rule] of [
+ ['rail','石墨蓝','导航'],['canvas','冷灰','工作区底色'],['action','橙蜂橙','主要操作'],['link','钢蓝','文本操作'],
+ ['ok','深绿','有依据的正常'],['warn','赭黄','等待核查'],['bad','朱红','异常与停止'],['rest','蓝灰','尚未采集']
+]){
+ const sw=node('div',''),i=node('i',''),color=css.getPropertyValue('--ob-'+token).trim();
+ i.style.backgroundColor=color;sw.append(i,node('b',label),node('code',color.toUpperCase()),node('small',rule));
+ find('swatches').append(sw)
+}
+for(const n of [1,2,3,4,5,6,8]){
+ const size=css.getPropertyValue('--ob-'+n).trim(),g=node('i',size.replace('px',''));
+ g.style.setProperty('--size',size);document.querySelector('.gauge').append(g)
+}
+const rows=[
+ ['伺服压装机','持续更新','good','24.68 MPa','09:32:17','上次核对一致','上次记录的仪表值为 24.69 MPa，允许偏差为 0.05 MPa。核对结论只适用于该次记录。'],
+ ['倍速链输送线','持续更新','good','0.00 m/min','09:32:16','未核对','本次线速读数为零，设备仍在传回数据。请核实当时工况。'],
+ ['密封测试台','待核查','warn','—','09:31:19','数据未更新','最后一次收到数据的时间为 09:31:19。旧值已隐藏。'],
+ ['空压机组','读数异常','bad','—','09:32:14','超出量程','本次读数超出配置范围。请核查仪表、量程和单位。'],
+ ['焊接单元','未采集','idle','—','—','暂无读数','采集尚未启动，无法判断设备运行情况。']
+];
+let opener;
+function openSheet(button,title,description,confirm=false){
+ opener=button;find('title').textContent=title;find('message').textContent=description;find('accept').hidden=!confirm;
+ find('back').textContent=confirm?'取消':'关闭';find('dialog').showModal();find('back').focus()
+}
+find('back').onclick=()=>find('dialog').close();
+find('dialog').onclose=()=>opener?.focus();
+find('accept').onclick=()=>{if(find('accept').hidden)return;find('dialog').close();find('status').textContent='已演示确认停止。未向任何设备发送请求。'};
+function filter(kind){
+ const chosen=rows.filter(r=>kind==='all'||(kind==='issue'?['bad','warn'].includes(r[2]):r[2]===kind));
+ find('rows').replaceChildren(...chosen.map(([name,label,tone,value,time,quality,why])=>{
+  const tr=node('tr',''),flag=node('td',''),action=node('td',''),button=node('button','查看依据','ob-button small');
+  flag.append(node('span',label,'ob-badge '+tone));button.onclick=()=>openSheet(button,name+' · '+label,why);action.append(button);
+  tr.append(node('td',name),flag,node('td',value),node('td',time),node('td',quality),action);return tr
+ }));
+ for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
+ find('total').textContent='显示 '+chosen.length+' / '+rows.length+' 台'
+}
+for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>filter(b.dataset.kind);
+filter('all');
+function validate(){
+ const field=find('reference'),value=field.value.trim(),valid=/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)&&Number(value)<=40;
+ field.setAttribute('aria-invalid',String(!valid));find('reason').textContent=valid?'':'请填写 0 至 40 MPa 的数值。';
+ return valid
+}
+find('reference').oninput=validate;
+find('check').onclick=e=>{
+ if(!validate()){find('reference').focus();return}
+ openSheet(e.currentTarget,'参考值可用',find('method').value+' · '+find('reference').value+' MPa。这里只检查填写范围，尚未核对设备值。')
+};
+find('reset').onclick=()=>{find('reference').value='45';find('method').selectedIndex=0;validate();find('reference').focus()};
+for(const b of document.querySelectorAll('[data-demo]'))b.onclick=()=>openSheet(b,b.dataset.demo,'当前按钮实际高度为 '+b.offsetHeight+' px。可缩小浏览器窗口查看触屏尺寸。');
+for(const id of ['stop','confirm'])find(id).onclick=e=>openSheet(e.currentTarget,'停止伺服压装机采集？','停止后将不再接收这台设备的新读数，历史记录会保留。此示例不会执行实际操作。',true);
+find('example').onclick=()=>{filter('all');location.hash='states';document.querySelector('[data-kind]').focus()};
+find('jump').onclick=()=>{location.hash='form';find('reference').focus()};
+function section(){for(const a of document.querySelectorAll('nav a')){if(a.hash===(location.hash||'#palette'))a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}}
+window.addEventListener('hashchange',section);section();
+</script></body></html>

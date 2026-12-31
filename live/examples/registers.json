@@ -1,0 +1,48 @@
+{
+  "name": "液压检测仪",
+  "protocol": "modbus-tcp",
+  "station": 1,
+  "function": 3,
+  "addressing": "reference",
+  "points": [
+    {
+      "id": "pressure",
+      "name": "油压",
+      "address": "40201",
+      "type": "u16",
+      "order": "AB",
+      "unit": "MPa",
+      "scale": "0.01",
+      "semantic": "连续量",
+      "raw": "04D2",
+      "expected": "12.34",
+      "tolerance": "0.001"
+    },
+    {
+      "id": "flow",
+      "name": "流量",
+      "address": "40204",
+      "type": "f32",
+      "order": "CDAB",
+      "unit": "L/min",
+      "scale": "1",
+      "semantic": "连续量",
+      "raw": "00004130",
+      "expected": "11",
+      "tolerance": "0"
+    },
+    {
+      "id": "total",
+      "name": "累计计数",
+      "address": "40206",
+      "type": "u32",
+      "order": "ABCD",
+      "unit": "件",
+      "scale": "1",
+      "semantic": "累计计数器",
+      "raw": "00000000",
+      "expected": "0",
+      "tolerance": "0"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "project_id":"plant-01",
+  "users":[
+    {"id":"supervisor","role":"owner","assets":[]},
+    {"id":"technician","role":"engineer","assets":["PRESS1"]},
+    {"id":"shiftA","role":"operator","assets":["PRESS1"]},
+    {"id":"observer","role":"viewer","assets":[]}
+  ]
+}

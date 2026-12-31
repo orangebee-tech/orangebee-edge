@@ -1,0 +1,4 @@
+﻿ID,名称,寄存器地址,类型,字节序,单位,倍率,用途,原始字节,参照值,允许偏差,协议,功能码,站号,地址基准
+pressure,油压,40201,u16,AB,MPa,0.01,连续量,04D2,12.34,0.001,Modbus TCP,FC03,1,reference
+flow,流量,40204,f32,CDAB,L/min,1,连续量,00004130,11,0,Modbus TCP,FC03,1,reference
+total,累计计数,40206,u32,ABCD,件,1,累计计数器,00000000,0,0,Modbus TCP,FC03,1,reference

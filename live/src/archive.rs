@@ -70,6 +70,10 @@ struct Config {
     quota: u64,
     span: u64,
     level: u32,
+    packed: bool,
+    queue_bytes: u64,
+    batch_ms: u64,
+    batch_frames: usize,
 }
 impl Config {
     fn load() -> Result<Self> {
@@ -80,11 +84,23 @@ impl Config {
         Ok(Self {
             edge,
             port: port()?,
-            token: secret()?,
+            token: if env::var("OB_LOCAL_ONLY").as_deref() == Ok("1") {
+                String::new()
+            } else {
+                secret()?
+            },
             keep: opt("OB_KEEP_HOURS", 24, 1, 8760)? * 3600000,
             quota: opt("OB_QUOTA_MIB", 512, 1, 1048576)? * 1024 * 1024,
             span: opt("OB_BLOCK_SECONDS", 30, 1, 3600)? * 1000,
             level: opt("OB_ZLIB_LEVEL", 3, 1, 9)? as u32,
+            packed: match env::var("OB_ARCHIVE_MODE").as_deref() {
+                Ok("packed") => true,
+                Ok("journal") | Err(_) => false,
+                _ => return Err("OB_ARCHIVE_MODE should be journal or packed".into()),
+            },
+            queue_bytes: opt("OB_QUEUE_MIB", 16, 1, 256)? * 1024 * 1024,
+            batch_ms: opt("OB_BATCH_MS", 40, 1, 250)?,
+            batch_frames: opt("OB_BATCH_FRAMES", BATCH as u64, 1, 1024)? as usize,
         })
     }
 }
@@ -101,6 +117,29 @@ struct Cursor {
     blocks: u64,
     pending: u64,
     expired: u64,
+    #[serde(default)]
+    local_only: bool,
+    #[serde(default)]
+    rejected: u64,
+    /// Confirmed losses from prior sessions plus the last successful checkpoint.
+    #[serde(default)]
+    admission_rejected: u64,
+    #[serde(default)]
+    storage_errors: u64,
+    #[serde(default)]
+    last_loss_ms: u64,
+    #[serde(default)]
+    active_since: u64,
+    #[serde(default)]
+    interruptions: u64,
+    #[serde(default)]
+    last_interruption_ms: u64,
+    #[serde(default)]
+    recovered_unclean: bool,
+    #[serde(default)]
+    first_stamp: u64,
+    #[serde(default)]
+    last_stamp: u64,
 }
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Info {
@@ -112,6 +151,10 @@ pub struct Info {
     pub created: u64,
     pub confirmed: u64,
     pub compress_us: u64,
+    #[serde(default)]
+    pub min_ms: u64,
+    #[serde(default)]
+    pub max_ms: u64,
 }
 fn cursor(tx: &WriteTransaction) -> Result<Cursor> {
     let table = tx.open_table(META)?;
@@ -170,8 +213,22 @@ fn seal(tx: &WriteTransaction, s: &mut Cursor, ts: u64, level: u32) -> Result<()
     if first != s.last + 1 || raw.len() as u64 != s.journal {
         return Err("journal cursor mismatch".into());
     }
+    write_payload(tx, s, ts, level, &raw)?;
+    tail.retain(|_, _| false)?;
+    Ok(())
+}
+fn write_payload(
+    tx: &WriteTransaction,
+    s: &mut Cursor,
+    ts: u64,
+    level: u32,
+    raw: &[u8],
+) -> Result<()> {
+    if raw.is_empty() || raw.len() as u64 != s.journal || s.sealed >= s.last {
+        return Err("block cursor mismatch".into());
+    }
     let clock = Instant::now();
-    let zipped = encode(&raw, level)?;
+    let zipped = encode(raw, level)?;
     let took = clock.elapsed().as_micros() as u64;
     let m = Info {
         first: s.sealed + 1,
@@ -182,18 +239,23 @@ fn seal(tx: &WriteTransaction, s: &mut Cursor, ts: u64, level: u32) -> Result<()
         created: ts,
         confirmed: 0,
         compress_us: took,
+        min_ms: s.first_stamp,
+        max_ms: s.last_stamp,
     };
     tx.open_table(DATA)?.insert(m.first, zipped.as_slice())?;
     tx.open_table(INDEX)?
         .insert(m.first, serde_json::to_vec(&m)?.as_slice())?;
-    tail.retain(|_, _| false)?;
     s.stored += m.bytes;
     s.raw += s.journal;
     s.journal = 0;
+    s.first_stamp = 0;
+    s.last_stamp = 0;
     s.opened = 0;
     s.sealed = s.last;
     s.blocks += 1;
-    s.pending += 1;
+    if !s.local_only {
+        s.pending += 1;
+    }
     Ok(())
 }
 fn prune(tx: &WriteTransaction, s: &mut Cursor, ts: u64, keep: u64) -> Result<()> {
@@ -202,7 +264,11 @@ fn prune(tx: &WriteTransaction, s: &mut Cursor, ts: u64, keep: u64) -> Result<()
     for entry in index.iter()?.take(256) {
         let (k, v) = entry?;
         let m: Info = serde_json::from_slice(v.value())?;
-        if m.confirmed == 0 || m.last > s.ack || ts.saturating_sub(m.confirmed) < keep {
+        if if s.local_only {
+            ts.saturating_sub(m.created) < keep
+        } else {
+            m.confirmed == 0 || m.last > s.ack || ts.saturating_sub(m.confirmed) < keep
+        } {
             break;
         }
         keys.push((k.value(), m));
@@ -221,6 +287,12 @@ fn prune(tx: &WriteTransaction, s: &mut Cursor, ts: u64, keep: u64) -> Result<()
     }
     Ok(())
 }
+#[derive(Default)]
+struct Checkpoint {
+    rejected: u64,
+    errors: u64,
+    stopping: bool,
+}
 struct Store {
     db: Database,
     config: Config,
@@ -233,6 +305,19 @@ impl Store {
         if !s.edge.is_empty() && s.edge != config.edge {
             return Err("edge ID differs from existing database".into());
         }
+        let local = config.token.is_empty() && p.file_name().is_some_and(|n| n == "local.redb");
+        if !s.edge.is_empty() && s.local_only != local {
+            return Err("archive mode mismatch".into());
+        }
+        // An unclean termination can lose in-flight records. Never invent a
+        // count. Keep both the warning and the cumulative confirmed losses.
+        s.recovered_unclean = s.active_since != 0;
+        if s.recovered_unclean {
+            s.interruptions = s.interruptions.saturating_add(1);
+            s.last_interruption_ms = now();
+        }
+        s.active_since = now();
+        s.local_only = local;
         s.edge = config.edge.clone();
         tx.open_table(DATA)?;
         tx.open_table(INDEX)?;
@@ -250,7 +335,20 @@ impl Store {
         let val = t.get("edge")?.ok_or("missing cursor")?;
         Ok(serde_json::from_slice(val.value())?)
     }
+    #[cfg(test)]
     fn append(&self, batch: &[Value], ts: u64, force: bool, clean: bool) -> Result<(Cursor, u64)> {
+        let frames = batch.iter().map(Payload::new).collect::<Vec<_>>();
+        self.commit(&frames, ts, force, clean, Checkpoint::default())
+            .map(|(s, n, _)| (s, n))
+    }
+    fn commit(
+        &self,
+        batch: &[Payload],
+        ts: u64,
+        force: bool,
+        clean: bool,
+        checkpoint: Checkpoint,
+    ) -> Result<(Cursor, u64, u64)> {
         #[cfg(test)]
         let started = Instant::now();
         let tx = self.db.begin_write()?;
@@ -258,35 +356,68 @@ impl Store {
         if clean {
             prune(&tx, &mut s, ts, self.config.keep)?
         }
+        // Retention deletes run before this baseline. Count only fresh bytes
+        // of sealed blocks, and publish them only after the transaction commits.
+        let retained_after_cleanup = s.stored;
         let mut missed = 0;
+        let mut buffer = Vec::new();
+        let seal_batch = |s: &mut Cursor, buf: &mut Vec<u8>| -> Result<()> {
+            if self.config.packed && !buf.is_empty() {
+                write_payload(&tx, s, ts, self.config.level, buf)?;
+                buf.clear();
+                return Ok(());
+            }
+            seal(&tx, s, ts, self.config.level)
+        };
         for item in batch {
             let id = s.last.checked_add(1).ok_or("cursor overflow")?;
-            let mut line = serde_json::to_vec(&(id, item))?;
-            line.push(b'\n');
+            let mut line = Vec::with_capacity(item.bytes.len() + 24);
+            write!(line, "[{id},")?;
+            line.extend_from_slice(&item.bytes);
+            line.extend_from_slice(b"]\n");
             let n = line.len() as u64;
             if line.len() > MAX_RECORD {
                 missed += 1;
                 continue;
             }
             if s.stored + s.journal + n + 4096 > self.config.quota {
-                seal(&tx, &mut s, ts, self.config.level)?;
+                seal_batch(&mut s, &mut buffer)?;
                 if s.stored + n + 4096 > self.config.quota {
                     missed += 1;
                     continue;
                 }
             }
+            let stamp = item.stamp;
             if s.journal == 0 {
                 s.opened = ts;
+                s.first_stamp = stamp;
+                s.last_stamp = stamp;
+            } else {
+                s.first_stamp = s.first_stamp.min(stamp);
+                s.last_stamp = s.last_stamp.max(stamp);
             }
-            tx.open_table(OPEN)?.insert(id, line.as_slice())?;
+            if self.config.packed {
+                buffer.extend_from_slice(&line)
+            } else {
+                tx.open_table(OPEN)?.insert(id, line.as_slice())?;
+            }
             s.last = id;
             s.journal += n;
             if s.journal >= SEAL_BYTES as u64 || s.last - s.sealed >= MAX_ROWS {
-                seal(&tx, &mut s, ts, self.config.level)?;
+                seal_batch(&mut s, &mut buffer)?;
             }
         }
-        if force || ts.saturating_sub(s.opened) >= self.config.span {
-            seal(&tx, &mut s, ts, self.config.level)?;
+        if self.config.packed || force || ts.saturating_sub(s.opened) >= self.config.span {
+            seal_batch(&mut s, &mut buffer)?;
+        }
+        if missed > 0 || checkpoint.rejected > 0 || checkpoint.errors > 0 {
+            s.last_loss_ms = ts
+        }
+        s.rejected = s.rejected.saturating_add(missed);
+        s.admission_rejected = s.admission_rejected.saturating_add(checkpoint.rejected);
+        s.storage_errors = s.storage_errors.saturating_add(checkpoint.errors);
+        if checkpoint.stopping {
+            s.active_since = 0
         }
         save(&tx, &s)?;
         #[cfg(test)]
@@ -294,7 +425,8 @@ impl Store {
         tx.commit()?;
         #[cfg(test)]
         load_test::committed(s.last, batch.len(), started, committing);
-        Ok((s, missed))
+        let new_bytes = s.stored.saturating_sub(retained_after_cleanup);
+        Ok((s, missed, new_bytes))
     }
     fn block(&self, first: u64) -> Result<(Info, Vec<u8>)> {
         let r = self.db.begin_read()?;
@@ -325,7 +457,87 @@ impl Store {
     }
 }
 
+// Serialize once so the actual queue footprint is bounded by bytes as well
+// as row count. No database operation ever runs with this short mutex held.
+struct Payload {
+    bytes: Vec<u8>,
+    stamp: u64,
+    submitted: Instant,
+}
+impl Payload {
+    fn new(row: &Value) -> Self {
+        let bytes = serde_json::to_vec(row).expect("JSON value");
+        Self {
+            bytes,
+            stamp: row["time"].as_u64().unwrap_or(0),
+            submitted: Instant::now(),
+        }
+    }
+}
+#[derive(Default, Serialize)]
+struct Flow {
+    offered: u64,
+    accepted: u64,
+    committed: u64,
+    failed: u64,
+    queue_full: u64,
+    byte_limit: u64,
+    too_large: u64,
+    closed: u64,
+    queued: u64,
+    writing: u64,
+    peak_queued: u64,
+    resident_bytes: u64,
+    peak_bytes: u64,
+    capacity: usize,
+    byte_budget: u64,
+    batches: u64,
+    peak_commit_lag_us: u64,
+    #[serde(skip)]
+    lag: std::collections::VecDeque<u64>,
+}
+impl Flow {
+    fn report(&self) -> Value {
+        let mut result = serde_json::to_value(self).unwrap();
+        let mut sorted = self.lag.iter().copied().collect::<Vec<_>>();
+        sorted.sort_unstable();
+        let get = |q: usize| {
+            sorted
+                .get((q * sorted.len()).div_ceil(100).saturating_sub(1))
+                .copied()
+        };
+        result["commit_lag_p95_us"] = json!(get(95));
+        result["commit_lag_p99_us"] = json!(get(99));
+        result["lag_window"] = json!(sorted.len());
+        result["rejected"] = json!(self.offered - self.accepted);
+        result["uncommitted"] = json!(self.queued + self.writing);
+        result
+    }
+    fn finish(&mut self, rows: &[Payload], failed: u64) {
+        if rows.is_empty() {
+            return;
+        }
+        self.writing -= rows.len() as u64;
+        self.batches += 1;
+        self.failed += failed;
+        self.committed += rows.len() as u64 - failed;
+        let t = Instant::now();
+        for f in rows {
+            self.resident_bytes -= f.bytes.capacity() as u64;
+            if failed == 0 {
+                let us = t.saturating_duration_since(f.submitted).as_micros() as u64;
+                if self.lag.len() == 1024 {
+                    self.lag.pop_front();
+                }
+                self.lag.push_back(us);
+                self.peak_commit_lag_us = self.peak_commit_lag_us.max(us)
+            }
+        }
+    }
+}
 struct Signals {
+    flow: Mutex<Flow>,
+    meter: Mutex<crate::capacity::Meter>,
     stop: AtomicBool,
     missed: AtomicU64,
     write_error: Mutex<String>,
@@ -340,7 +552,7 @@ impl Signals {
     }
 }
 enum Message {
-    Frame(Value),
+    Frame(Payload),
     Flush(SyncSender<bool>),
     Stop,
 }
@@ -351,9 +563,29 @@ pub struct Sink {
 }
 impl Sink {
     pub fn submit(&self, frame: Value) {
-        if self.queue.try_send(Message::Frame(frame)).is_err() {
-            self.signals.missed.fetch_add(1, Ordering::Relaxed);
+        let row = Payload::new(&frame);
+        let cost = row.bytes.capacity() as u64;
+        let mut f = self.signals.flow.lock().unwrap();
+        f.offered += 1;
+        if row.bytes.len() + 24 > MAX_RECORD {
+            f.too_large += 1
+        } else if f.resident_bytes + cost > f.byte_budget {
+            f.byte_limit += 1
+        } else {
+            match self.queue.try_send(Message::Frame(row)) {
+                Ok(()) => {
+                    f.accepted += 1;
+                    f.queued += 1;
+                    f.peak_queued = f.peak_queued.max(f.queued);
+                    f.resident_bytes += cost;
+                    f.peak_bytes = f.peak_bytes.max(f.resident_bytes);
+                    return;
+                }
+                Err(mpsc::TrySendError::Full(_)) => f.queue_full += 1,
+                Err(mpsc::TrySendError::Disconnected(_)) => f.closed += 1,
+            }
         }
+        self.signals.missed.fetch_add(1, Ordering::Relaxed);
     }
 }
 pub struct Archive {
@@ -369,18 +601,29 @@ impl Archive {
         let cfg = Config::load()?;
         let dir = Path::new(&dir);
         std::fs::create_dir_all(dir)?;
-        let store = Arc::new(Store::new(&dir.join("edge.redb"), cfg)?);
+        let filename = if cfg.token.is_empty() {
+            "local.redb"
+        } else {
+            "edge.redb"
+        };
+        #[cfg(not(test))]
+        let capacity = opt("OB_QUEUE_FRAMES", QUEUE as u64, 1, 16384)? as usize;
+        #[cfg(test)]
+        let capacity = load_test::limits().0;
+        let store = Arc::new(Store::new(&dir.join(filename), cfg)?);
         let signals = Arc::new(Signals {
+            meter: Mutex::default(),
+            flow: Mutex::new(Flow {
+                capacity,
+                byte_budget: store.config.queue_bytes,
+                ..Default::default()
+            }),
             stop: AtomicBool::new(false),
             missed: AtomicU64::new(0),
             write_error: Mutex::new(String::new()),
             cloud_error: Mutex::new(String::new()),
             retry: AtomicU64::new(0),
         });
-        #[cfg(not(test))]
-        let capacity = QUEUE;
-        #[cfg(test)]
-        let capacity = load_test::limits().0;
         let (queue, rx) = mpsc::sync_channel(capacity);
         let (s, x) = (store.clone(), signals.clone());
         let upload = thread::spawn(move || uploader(s, x));
@@ -424,6 +667,9 @@ impl Archive {
         Ok(json!({"ok":true}))
     }
     pub fn verify(&self, first: u64) -> Result<Value> {
+        if self.store.config.token.is_empty() {
+            return Err("仅本机留存，未配置云端".into());
+        }
         let (m, wire) = self.store.block(first)?;
         let cfg = &self.store.config;
         let agent = client();
@@ -449,6 +695,70 @@ impl Archive {
         }
         Ok(json!({"block":m,"rows":rows}))
     }
+    /// Read the durable tail, including unsealed records. Use a single read
+    /// transaction so a concurrent seal cannot duplicate or skip records.
+    pub fn history(&self, d: &crate::bus::Device, before: u64, take: usize) -> Result<Value> {
+        let rd = self.store.db.begin_read()?;
+        let index = rd.open_table(INDEX)?;
+        let data = rd.open_table(DATA)?;
+        let open = rd.open_table(OPEN)?;
+        let mut rows = Vec::new();
+        let mut earliest = before;
+        let mut more = false;
+        let key = crate::field::key(d);
+        let mut scanned = 0;
+        let mut visit = |line: &[u8]| -> Result<bool> {
+            let (id, row): (u64, Value) = serde_json::from_slice(line)?;
+            if id >= before {
+                return Ok(false);
+            }
+            earliest = earliest.min(id);
+            scanned += 1;
+            let matches = if let Some(p) = &d.plan {
+                row["project_id"] == p.project
+                    && row["asset_id"] == p.asset.id
+                    && row["group_id"] == p.group.id
+            } else {
+                row["profile_sha256"] == key
+            };
+            if matches {
+                rows.push(json!({"id":id,"row":row,"same_profile":row["profile_sha256"]==key}));
+            }
+            Ok(rows.len() >= take || scanned >= 10000)
+        };
+        for pair in open.range(..before)?.rev() {
+            if visit(pair?.1.value())? {
+                more = true;
+                break;
+            }
+        }
+        if !more {
+            'pages: for (num, pair) in index.range(..before)?.rev().enumerate() {
+                if num >= 24 {
+                    more = true;
+                    break;
+                }
+                let (start, raw) = pair?;
+                let info: Info = serde_json::from_slice(raw.value())?;
+                let buf = data.get(start.value())?.ok_or("missing block")?;
+                if hash(buf.value()) != info.sha256 {
+                    return Err("archive checksum mismatch".into());
+                }
+                let payload = decode(buf.value())?;
+                for line in payload
+                    .split(|b| *b == b'\n')
+                    .rev()
+                    .filter(|b| !b.is_empty())
+                {
+                    if visit(line)? {
+                        more = true;
+                        break 'pages;
+                    }
+                }
+            }
+        }
+        Ok(json!({"rows":rows,"before":earliest,"more":more&&earliest>1,"scanned":scanned}))
+    }
     pub fn status(&self) -> Result<Value> {
         let rd = self.store.db.begin_read()?;
         let s: Cursor =
@@ -457,11 +767,32 @@ impl Archive {
         for pair in rd.open_table(INDEX)?.iter()?.rev().take(12) {
             list.push(serde_json::from_slice(pair?.1.value())?);
         }
+        let waiting_since = if !s.local_only && s.pending > 0 {
+            let idx = rd.open_table(INDEX)?;
+            let row = idx.get(s.ack + 1)?;
+            match row {
+                Some(val) => Some(serde_json::from_slice::<Info>(val.value())?.created),
+                None => None,
+            }
+        } else {
+            None
+        };
         let flags = &self.sink.signals;
         let cfg = &self.store.config;
+        let reading = flags.meter.lock().unwrap().read(Instant::now());
+        let missed = flags.missed.load(Ordering::Relaxed);
+        let problem = flags.write_error.lock().unwrap().clone();
+        let capacity = reading.forecast(
+            cfg.quota,
+            s.stored.saturating_add(s.journal),
+            cfg.keep,
+            missed > 0 || !problem.is_empty(),
+            !s.local_only,
+        );
         Ok(
-            json!({"enabled":true,"cursor":s,"blocks":list,"retentionHours":cfg.keep/3600000,"limit":cfg.quota,"seconds":cfg.span/1000,"level":cfg.level,
-     "port":cfg.port,"missed":flags.missed.load(Ordering::Relaxed),"writeIssue":*flags.write_error.lock().unwrap(),
+            json!({"enabled":true,"capacity":capacity,"mode":if s.local_only{"local"}else{"sync"},"cursor":s,"pending_ms":waiting_since.map(|t|now().saturating_sub(t)),"blocks":list,"retentionHours":cfg.keep/3600000,"limit":cfg.quota,"seconds":cfg.span/1000,"level":cfg.level,
+     "encoding":if cfg.packed{"packed"}else{"journal"},"batch_ms":cfg.batch_ms,"batch_frames":cfg.batch_frames,"flow":flags.flow.lock().unwrap().report(),
+     "port":cfg.port,"missed":missed,"writeIssue":problem,
      "syncIssue":*flags.cloud_error.lock().unwrap(),"retries":flags.retry.load(Ordering::Relaxed)}),
         )
     }
@@ -473,24 +804,35 @@ fn writer(
     wake: thread::Thread,
 ) {
     let mut cleanup = Instant::now();
+    let mut recorded_rejects = 0u64;
+    let mut storage_errors = 0u64;
     let mut deadline = None;
     #[cfg(not(test))]
-    let batch_limit = BATCH;
+    let batch_limit = store.config.batch_frames;
     #[cfg(test)]
     let batch_limit = load_test::limits().1;
     loop {
         let mut batch = Vec::new();
         let mut flush = None;
         let mut end = false;
-        let start = Instant::now();
+        let mut start = Instant::now();
+        let span = Duration::from_millis(store.config.batch_ms);
         loop {
             let delay = if batch.is_empty() {
                 Duration::from_millis(250)
             } else {
-                Duration::from_millis(40).saturating_sub(start.elapsed())
+                span.saturating_sub(start.elapsed())
             };
             match rx.recv_timeout(delay) {
-                Ok(Message::Frame(row)) => batch.push(row),
+                Ok(Message::Frame(row)) => {
+                    if batch.is_empty() {
+                        start = Instant::now()
+                    }
+                    let mut flow = signals.flow.lock().unwrap();
+                    flow.queued -= 1;
+                    flow.writing += 1;
+                    batch.push(row)
+                }
                 Ok(Message::Flush(sender)) => {
                     flush = Some(sender);
                     break;
@@ -501,20 +843,44 @@ fn writer(
                 }
                 Err(RecvTimeoutError::Timeout) => break,
             }
-            if batch.len() >= batch_limit || start.elapsed() >= Duration::from_millis(40) {
+            if batch.len() >= batch_limit || start.elapsed() >= span {
                 break;
             }
         }
         let clean = cleanup.elapsed() >= Duration::from_secs(60);
         let force = end || flush.is_some() || deadline.is_some_and(|d| Instant::now() >= d);
-        if batch.is_empty() && !force && !clean {
+        let rejected = {
+            let f = signals.flow.lock().unwrap();
+            f.offered - f.accepted
+        };
+        if batch.is_empty()
+            && !force
+            && !clean
+            && rejected == recorded_rejects
+            && storage_errors == 0
+        {
             continue;
         }
         if clean {
             cleanup = Instant::now()
         }
-        let ok = match store.append(&batch, now(), force, clean) {
-            Ok((s, n)) => {
+        let checkpoint = Checkpoint {
+            rejected: rejected.saturating_sub(recorded_rejects),
+            errors: storage_errors,
+            stopping: end,
+        };
+        let ok = match store.commit(&batch, now(), force, clean, checkpoint) {
+            Ok((s, n, newly_sealed)) => {
+                if newly_sealed > 0 {
+                    signals
+                        .meter
+                        .lock()
+                        .unwrap()
+                        .observe(Instant::now(), newly_sealed);
+                }
+                recorded_rejects = rejected;
+                storage_errors = 0;
+                signals.flow.lock().unwrap().finish(&batch, n);
                 if n > 0 {
                     signals.failed(n, "本机存储配额不足或单条数据超限，部分采集未存档")
                 }
@@ -529,6 +895,12 @@ fn writer(
                 n == 0
             }
             Err(e) => {
+                storage_errors = storage_errors.saturating_add(batch.len() as u64);
+                signals
+                    .flow
+                    .lock()
+                    .unwrap()
+                    .finish(&batch, batch.len() as u64);
                 signals.failed(batch.len() as u64, &format!("事务写入失败，检查磁盘：{e}"));
                 false
             }
@@ -584,6 +956,9 @@ fn client() -> ureq::Agent {
         .into()
 }
 fn uploader(store: Arc<Store>, signals: Arc<Signals>) {
+    if store.config.token.is_empty() && store.current().is_ok_and(|s| s.local_only) {
+        return;
+    }
     let agent = client();
     let mut wait = 1;
     while !signals.stop.load(Ordering::Acquire) {
@@ -636,6 +1011,10 @@ mod tests {
                     quota: 1024 * 1024,
                     span: 30000,
                     level: 3,
+                    packed: false,
+                    queue_bytes: 16 * 1024 * 1024,
+                    batch_ms: 40,
+                    batch_frames: BATCH,
                 },
             )
             .unwrap()
@@ -712,6 +1091,33 @@ mod tests {
         assert_eq!(x.blocks, 1);
     }
     #[test]
+    fn pruning_does_not_discount_the_byte_rate() {
+        let temp = Temp::new();
+        let mut s = temp.open();
+        s.config.packed = true;
+        s.config.keep = 100;
+        let sample = || vec![Payload::new(&json!({"time":2,"values":[10,11,12]}))];
+        let (a, missing, bytes) = s
+            .commit(&sample(), 1, true, false, Checkpoint::default())
+            .unwrap();
+        assert_eq!(missing, 0);
+        assert!(bytes > 0);
+        assert_eq!(a.stored, bytes);
+        s.acknowledge(&s.block(1).unwrap().0, 2).unwrap();
+        let (b, _, fresh) = s
+            .commit(&sample(), 222, true, true, Checkpoint::default())
+            .unwrap();
+        assert_eq!(b.expired, 1);
+        assert_eq!(b.stored, fresh);
+        assert!(fresh > 0);
+        s.acknowledge(&s.block(2).unwrap().0, 223).unwrap();
+        let (c, _, unchanged) = s
+            .commit(&[], 501, true, true, Checkpoint::default())
+            .unwrap();
+        assert_eq!(unchanged, 0);
+        assert_eq!(c.stored, 0);
+    }
+    #[test]
     fn quota_refuses_new_records_instead_of_overwriting() {
         let p = Temp::new();
         let mut store = p.open();
@@ -733,6 +1139,84 @@ mod tests {
         extra.push(7);
         assert!(decode(&extra).is_err());
         assert!(decode(&encode(&vec![b'\n'; RAW_LIMIT + 1], 3).unwrap()).is_err());
+    }
+    #[test]
+    fn packed_mode_never_leaves_uncompressed_open_rows_and_recovers() {
+        let temp = Temp::new();
+        let mut db = temp.open();
+        db.config.packed = true;
+        let rows = (0..137)
+            .map(|n| json!({"time":1000+(137-n),"values":[n,2,null],"sample":"a".repeat(2000)}))
+            .collect::<Vec<_>>();
+        let (cursor, failed) = db.append(&rows, 1100, false, false).unwrap();
+        assert_eq!(
+            (failed, cursor.last, cursor.sealed, cursor.journal),
+            (0, 137, 137, 0)
+        );
+        assert!(db
+            .db
+            .begin_read()
+            .unwrap()
+            .open_table(OPEN)
+            .unwrap()
+            .first()
+            .unwrap()
+            .is_none());
+        let (m, payload) = db.block(1).unwrap();
+        assert!(m.last < 137 && m.min_ms < m.max_ms && m.max_ms == 1137);
+        let buf = decode(&payload).unwrap();
+        let (id, value): (u64, Value) =
+            serde_json::from_slice(buf.split(|b| *b == b'\n').next().unwrap()).unwrap();
+        assert_eq!(id, 1);
+        assert_eq!(value, rows[0]);
+        drop(db);
+        let reopened = temp.open();
+        assert_eq!(reopened.current().unwrap().last, 137);
+        assert_eq!(reopened.block(1).unwrap().1, payload);
+    }
+    #[test]
+    fn queue_refusals_are_explicit_and_never_overwrite() {
+        let (send, rx) = mpsc::sync_channel(1);
+        let signals = Arc::new(Signals {
+            meter: Mutex::default(),
+            stop: AtomicBool::new(false),
+            missed: AtomicU64::new(0),
+            write_error: Mutex::new(String::new()),
+            cloud_error: Mutex::new(String::new()),
+            retry: AtomicU64::new(0),
+            flow: Mutex::new(Flow {
+                capacity: 1,
+                byte_budget: 300,
+                ..Default::default()
+            }),
+        });
+        let sink = Sink {
+            queue: send,
+            signals: signals.clone(),
+        };
+        sink.submit(json!({"value":1}));
+        sink.submit(json!({"value":2}));
+        sink.submit(json!({"value":"x".repeat(510)}));
+        sink.submit(json!({"value":"x".repeat(MAX_RECORD)}));
+        assert_eq!(signals.missed.load(Ordering::Relaxed), 3);
+        let Message::Frame(first) = rx.recv().unwrap() else {
+            panic!()
+        };
+        assert_eq!(
+            serde_json::from_slice::<Value>(&first.bytes).unwrap()["value"],
+            1
+        );
+        let f = signals.flow.lock().unwrap();
+        assert_eq!(
+            (
+                f.offered,
+                f.accepted,
+                f.byte_limit,
+                f.queue_full,
+                f.too_large
+            ),
+            (4, 1, 1, 1, 1)
+        );
     }
     #[test]
     fn repeated_receipt_wrong_id_or_range_never_acks_other_blocks() {
@@ -761,5 +1245,287 @@ mod tests {
         assert_eq!((s.blocks, s.last, s.sealed, s.journal), (2, 36, 36, 0));
         let (m, z) = store.block(1).unwrap();
         assert_eq!(decode(&z).unwrap().len() as u64, m.raw);
+    }
+}
+
+// V2 sealed blocks have already passed the SHA-256 and zlib checks. The
+// writer above serialises each frame as a JSON Value (unique keys), not
+// arbitrary user JSON. Read the canonical leading asset field only to RULE
+// OUT a different asset. Never use it to include a row. Legacy encodings,
+// reordered/escaped keys and the unsealed journal take the full decoder.
+fn other_asset_id(line: &[u8], target: &str) -> Option<u64> {
+    let tail = line.strip_prefix(b"[")?.strip_suffix(b"}]")?;
+    let sep = memchr::memchr(b',', &tail[..tail.len().min(21)])?;
+    let (digits, body) = tail.split_at(sep);
+    let value = body.strip_prefix(b",{\"asset_id\":\"")?;
+    let end = memchr::memchr(b'"', &value[..value.len().min(49)])?;
+    let name = std::str::from_utf8(&value[..end]).ok()?;
+    if name == target
+        || !name_ok(name)
+        || value.get(end + 1) != Some(&b',')
+        || !matches!(digits.first(), Some(b'1'..=b'9'))
+        || !digits.iter().all(u8::is_ascii_digit)
+    {
+        return None;
+    }
+    std::str::from_utf8(digits).ok()?.parse().ok()
+}
+
+fn series_row(line: &[u8], target: &str, expected: Option<u64>) -> Result<(u64, Option<Value>)> {
+    let (id, row) = match expected.and_then(|_| other_asset_id(line, target)) {
+        Some(id) => (id, None),
+        None => {
+            let (id, row): (u64, Value) = serde_json::from_slice(line)?;
+            (id, Some(row))
+        }
+    };
+    if expected.is_some_and(|n| n != id) {
+        return Err("归档帧序号与块索引不符，请先复核数据块".into());
+    }
+    Ok((id, row))
+}
+
+// decode() guarantees a final newline. Keep only borrowed slices and find
+// separators in reverse so a short page need not walk a whole block.
+fn reversed_rows(payload: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut remaining = payload;
+    std::iter::from_fn(move || {
+        let body = remaining.strip_suffix(b"\n")?;
+        let start = memchr::memrchr(b'\n', body).map_or(0, |pos| pos + 1);
+        let (tail, line) = body.split_at(start);
+        remaining = tail;
+        Some(line)
+    })
+}
+
+// Point queries use (project, asset, tag) rather than a mutable channel index.
+// Filter blocks by measured time bounds, never by an assumed monotone clock.
+// Cursor and both storage tiers belong to one read transaction. Pin the high
+// water mark for subsequent pages and explicitly report records aged out.
+impl Archive {
+    pub fn series(&self, d: &crate::bus::Device, v: &Value) -> Result<Value> {
+        static READER: Mutex<()> = Mutex::new(());
+        let _guard = READER
+            .try_lock()
+            .map_err(|_| "另一条曲线正在读取，请稍候")?;
+        let p = d.plan.as_ref().ok_or("按测点查询需使用 v2 工程")?;
+        let tag = v["tag"]
+            .as_str()
+            .filter(|k| p.tag_ids.iter().any(|t| t == *k))
+            .ok_or("当前设备没有该测点")?;
+        let (since, until) = v["since"]
+            .as_u64()
+            .zip(v["until"].as_u64())
+            .filter(|(a, b)| b > a && b - a <= 31 * 86400000)
+            .ok_or("请选择有效的起止时间，单次最多 31 天")?;
+        let take = v["take"].as_u64().unwrap_or(500).clamp(1, 1000) as usize;
+        let rd = self.store.db.begin_read()?;
+        let cursor: Cursor = serde_json::from_slice(
+            rd.open_table(META)?
+                .get("edge")?
+                .ok_or("无法读取归档水位")?
+                .value(),
+        )?;
+        let mark = v["watermark"].as_u64().unwrap_or(cursor.last);
+        let end = mark
+            .checked_add(1)
+            .filter(|_| mark <= cursor.last)
+            .ok_or("历史记录水位已改变，请重新查询")?;
+        let before = v["before"].as_u64().unwrap_or(end).min(end);
+        let base = v["floor"].as_u64().unwrap_or(cursor.expired);
+        if base > cursor.expired || base > mark && mark > 0 {
+            return Err("历史范围或归档游标无效".into());
+        }
+        let expired = cursor.expired > base;
+        let index = rd.open_table(INDEX)?;
+        let data = rd.open_table(DATA)?;
+        let open = rd.open_table(OPEN)?;
+        let mut rows = vec![];
+        let mut earliest = before;
+        let mut scanned = 0;
+        let mut examined = 0;
+        let mut more = false;
+        let mut visit = |line: &[u8], earliest: &mut u64, expected: Option<u64>| -> Result<bool> {
+            let (id, row) = series_row(line, &p.asset.id, expected)?;
+            if id >= before {
+                return Ok(false);
+            }
+            *earliest = id;
+            scanned += 1;
+            let Some(row) = row else {
+                return Ok(scanned >= 6000);
+            };
+            let t = row["time"].as_u64().unwrap_or(0);
+            if (since..until).contains(&t)
+                && row["project_id"] == p.project
+                && row["asset_id"] == p.asset.id
+            {
+                if let Some(i) = row["tag_ids"]
+                    .as_array()
+                    .and_then(|l| l.iter().position(|v| v == tag))
+                {
+                    rows.push(json!({"id":id,"time":t,"source_ms":row["source_ms"][i],"received_ms":row["received_ms"][i],
+                        "revision":row["revision"],"group":row["group_id"],"runtime":row["runtime"],"epoch":row["epoch"],"seq":row["seq"],
+                        "profile":row["profile_sha256"],"period_ms":row["period_ms"],"name":row["points"][i][0],
+                        "unit":row["points"][i][1],"us":row["us"],"raw":row["raw"][i],"value":row["values"][i],
+                        "quality":row["quality"][i],"status":row["status_code"][i]}));
+                }
+            }
+            Ok(rows.len() >= take || scanned >= 6000)
+        };
+        for entry in open.range(..before)?.rev() {
+            if visit(entry?.1.value(), &mut earliest, None)? {
+                more = true;
+                break;
+            }
+        }
+        let mut inflated = 0;
+        if !more {
+            'scan: for entry in index.range(..before)?.rev() {
+                let (start, raw) = entry?;
+                if examined >= 8192 || inflated >= 8 * 1024 * 1024 {
+                    more = true;
+                    break;
+                }
+                examined += 1;
+                let info: Info = serde_json::from_slice(raw.value())?;
+                if info.min_ms > 0 && (info.max_ms < since || info.min_ms >= until) {
+                    earliest = start.value();
+                    continue;
+                }
+                let buf = data.get(start.value())?.ok_or("缺少归档数据块")?;
+                if hash(buf.value()) != info.sha256 {
+                    return Err("归档块校验失败，已中止查询".into());
+                }
+                let payload = decode(buf.value())?;
+                inflated += payload.len();
+                if start.value() == 0
+                    || start.value() != info.first
+                    || info.first > info.last
+                    || info.raw != payload.len() as u64
+                {
+                    return Err("归档块索引或长度异常".into());
+                }
+                let mut expected = info.last;
+                for line in reversed_rows(&payload) {
+                    if expected < info.first {
+                        return Err("归档块行数与索引不符".into());
+                    }
+                    if visit(line, &mut earliest, Some(expected))? {
+                        more = true;
+                        break 'scan;
+                    }
+                    expected -= 1;
+                }
+                if expected != info.first - 1 {
+                    return Err("归档块帧数不足".into());
+                }
+            }
+        }
+        Ok(
+            json!({"project":p.project,"asset":p.asset.id,"tag":tag,"since":since,"until":until,"rows":rows,
+            "watermark":mark,"floor":base,"aged_out":expired,"expired":cursor.expired,"before":earliest,
+            "more":more&&earliest>cursor.expired+1&&earliest<before,"scanned":scanned,"blocks_checked":examined,
+            "rejected":cursor.rejected+cursor.admission_rejected+cursor.storage_errors,"interruptions":cursor.interruptions,"missed":self.sink.signals.missed.load(Ordering::Relaxed)}),
+        )
+    }
+}
+
+#[cfg(test)]
+mod series_tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_exact_and_asset_selection_is_never_inferred() {
+        for id in [1, 2, 10, 99999, u64::MAX] {
+            for asset in ["a", "a1", "a10", "b_9-0"] {
+                let v = json!([id,{"time":99,"asset_id":asset,"project_id":"test",
+                    "tag_ids":["probe"],"quality":["offline"],"values":[null],
+                    "points":[["line\n\"a\"","%"]]}]);
+                let line = serde_json::to_vec(&v).unwrap();
+                let full: (u64, Value) = serde_json::from_slice(&line).unwrap();
+                for target in ["a", "a1", "a10", "b_9-0", "A"] {
+                    let r = series_row(&line, target, Some(id)).unwrap();
+                    assert_eq!(r.0, id);
+                    if target != asset {
+                        assert!(r.1.is_none());
+                    } else {
+                        assert_eq!(r.1.unwrap(), full.1);
+                    }
+                    assert_eq!(
+                        series_row(&line, target, None).unwrap().1.as_ref(),
+                        Some(&full.1)
+                    );
+                }
+            }
+        }
+    }
+    #[test]
+    fn uncertain_encodings_use_full_decoder() {
+        for line in [
+            r#"[7,{"asset_id":"\u0061","time":2}]"#,
+            r#"[7,{"time":2,"asset_id":"b"}]"#,
+            r#"[7, {"asset_id":"b","time":2}]"#,
+            r#"[7,{"asset_id":"a\"b","time":2}]"#,
+            r#"[7,{"asset_id":"a\\b","time":2}]"#,
+            r#"[7,{"asset_id":"设备","time":2}]"#,
+            r#"[7,{"asset_id":"a:b","time":2}]"#,
+            r#"[7,{"time":2,"note":"\"asset_id\":\"b\""}]"#,
+            r#"[7,{"time":2}]"#,
+        ] {
+            assert!(other_asset_id(line.as_bytes(), "other").is_none());
+            assert_eq!(
+                series_row(line.as_bytes(), "other", Some(7))
+                    .unwrap()
+                    .1
+                    .unwrap(),
+                serde_json::from_str::<(u64, Value)>(line).unwrap().1
+            );
+        }
+    }
+    #[test]
+    fn wrong_ordinal_and_truncated_headers_fail_closed() {
+        let line = br#"[7,{"asset_id":"B","time":2}]"#;
+        for wanted in ["A", "B"] {
+            assert!(series_row(line, wanted, Some(6)).is_err());
+            for size in 0..line.len() {
+                assert!(series_row(&line[..size], wanted, Some(7)).is_err());
+            }
+        }
+        for bad in ["0", "-11", "02", "+3", "3e2", "18446744073709551616", ""] {
+            let raw = format!("[{bad},{{\"asset_id\":\"x\",\"time\":2}}]");
+            assert_eq!(other_asset_id(raw.as_bytes(), "B"), None);
+        }
+    }
+    #[test]
+    fn sealed_lines_match_legacy_across_block_boundaries() {
+        for count in [1_u64, 2, 7, 17, 123, MAX_ROWS] {
+            let mut buf = Vec::new();
+            let mut ids = Vec::new();
+            for n in 1..=count {
+                let v = json!([n,{"asset_id":format!("a{}",n%10),"name":"温度\nA","seq":n}]);
+                serde_json::to_writer(&mut buf, &v).unwrap();
+                buf.push(b'\n');
+                if n % 10 == 3 {
+                    ids.push(n)
+                }
+            }
+            let data = decode(&encode(&buf, 3).unwrap()).unwrap();
+            let old: Vec<_> = data
+                .split(|b| *b == b'\n')
+                .rev()
+                .filter(|line| !line.is_empty())
+                .collect();
+            assert_eq!(reversed_rows(&data).collect::<Vec<_>>(), old);
+            let mut found = Vec::new();
+            for (expected, line) in (1..=count).rev().zip(reversed_rows(&data)) {
+                let (id, row) = series_row(line, "a3", Some(expected)).unwrap();
+                if row.is_some_and(|v| v["asset_id"] == "a3") {
+                    found.push(id)
+                }
+            }
+            ids.reverse();
+            assert_eq!(found, ids);
+        }
     }
 }

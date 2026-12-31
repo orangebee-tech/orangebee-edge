@@ -1,9 +1,9 @@
 let channels=[],focusId=0,picked=0,group='全部',onlyRunning=false,fleetPending=false;
 const isWire=x=>x.protocol==='tcp-frame';
 const isWeb=x=>x.protocol==='http-json',isBit=x=>[1,2].includes(x.function);
-const driver=x=>isWire(x)?'TCP 定长帧':isWeb(x)?'HTTP JSON':'Modbus TCP';
-const scope=x=>isWire(x)?x.size+' 字节 · '+x.header+' · '+x.checksum.toUpperCase():isWeb(x)?'GET '+x.path:'站号 '+x.station+'　FC0'+x.function+'　偏移 '+x.start+'–'+(x.start+x.count-1);
-const field=p=>p.key??p.offset;
+const driver=x=>({'tcp-frame':'TCP 定长帧','http-json':'HTTP JSON','modbus-tcp':'Modbus TCP','modbus-rtu':'Modbus RTU','s7':'Siemens S7','mqtt-json':'MQTT JSON','opc-ua':'OPC UA','sparkplug-b':'Sparkplug B'})[x.protocol]||'Modbus TCP';
+const scope=x=>x.fingerprint?efRange(x):isWire(x)?x.size+' 字节 · '+x.header+' · '+x.checksum.toUpperCase():isWeb(x)?'GET '+x.path:'站号 '+x.station+'　FC0'+x.function+'　偏移 '+x.start+'–'+(x.start+x.count-1);
+const field=p=>p.key||p.offset;
 const mode=x=>isWeb(x)?'HTTP GET':isBit(x)?'开关量':'寄存器';
 const titleOf=c=>c.meta.title;
 const norm=q=>q.toLowerCase().replace(/[\s/，、。]/g,'');

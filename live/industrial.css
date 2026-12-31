@@ -1,0 +1,312 @@
+/* OrangeBee · UI primitives shared by the assistant, workbench and component sheet.
+   Geometry lives here. Screen-specific positioning belongs in industrial-*.css. */
+:root {
+  color-scheme:light;
+  --ob-font:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --ob-data:"Bahnschrift","DIN Alternate","Segoe UI","Microsoft YaHei UI",sans-serif;
+  --ob-clock:Consolas,"Cascadia Mono","Microsoft YaHei UI",monospace;
+  --ob-ink:#172b3b; --ob-muted:#526778; --ob-detail:#405769;
+  --ob-canvas:#f2f5f8; --ob-surface:#fff; --ob-subtle:#f5f8fa;
+  --ob-line:#d7e0e8; --ob-rule:#e3e9ef; --ob-input:#bdcbd7;
+  --ob-rail:#172735; --ob-raised:#233a4b; --ob-raised-hover:#30495a;
+  --ob-inverse:#e1e9ef; --ob-dim:#a6bbca; --ob-signal:#ff873d;
+  --ob-action:#bf490d; --ob-hover:#aa3d08; --ob-press:#923405; --ob-highlight:#fff1e7;
+  --ob-link:#1f5877; --ob-focus:#0870b3;
+  --ob-ok:#086551; --ob-ok-bg:#e4f4ed; --ob-warn:#885005; --ob-warn-bg:#fff1d9;
+  --ob-bad:#ac3024; --ob-bad-bg:#fcebe7; --ob-rest:#546877; --ob-rest-bg:#e9eff3;
+  --ob-1:4px; --ob-2:8px; --ob-3:12px; --ob-4:16px; --ob-5:20px; --ob-6:24px; --ob-8:32px;
+  --ob-radius:9px; --ob-panel:14px; --ob-dialog:18px; --ob-badge:7px;
+  --ob-fast:135ms; --ob-ease:cubic-bezier(.22,.8,.25,1);
+  --ob-surface-shadow:0 2px 5px #14283805,0 1px 2px #14283804; --ob-compact:32px; --ob-control:36px; --ob-large:40px;
+  --ob-rail-width:clamp(204px,15vw,236px); --ob-top:64px; --ob-inset:clamp(20px,2vw,40px);
+  --ob-overlay:0 18px 50px #0b26372b,0 3px 9px #0b263712;
+  /* Bridge existing controls to the new palette. */
+  --ink:var(--ob-ink); --muted:var(--ob-muted); --line:var(--ob-line); --rule:var(--ob-rule);
+  --paper:var(--ob-surface); --sub:var(--ob-subtle); --frame:var(--ob-rail);
+  --orange:var(--ob-signal); --action:var(--ob-action); --trace:var(--ob-link);
+  --selection:var(--ob-highlight); --good:var(--ob-ok); --amber:var(--ob-warn);
+  --fail:var(--ob-bad); --mono:var(--ob-clock); background:var(--ob-canvas);
+}
+body:is(.ob-workbench,.ob-assistant,.ob-sheet) {
+  margin:0; color:var(--ob-ink); font-family:var(--ob-font);
+  font-variant-numeric:tabular-nums; background:var(--ob-canvas);
+}
+body:is(.ob-workbench,.ob-assistant,.ob-sheet) [hidden] {display:none!important}
+body :is(button,input,select,textarea) { font-family:inherit; accent-color:var(--ob-action) }
+.obNavIcon { flex:none; display:block; width:19px; height:19px }
+.ob-surface, .ob-workbench :is(.sheet,.ob-shell:not(.isWall),.ob-machine,.ob-result,.metrics5,.ef-panel,.ef-card,.ef-dialog,.deviceTile),
+#bot :is(.obOverviewCard,.obReport,.obCard) {
+  background:var(--ob-surface); border:1px solid var(--ob-line); border-radius:var(--ob-panel); box-shadow:var(--ob-surface-shadow);
+}
+.ob-button,.ob-workbench :is(.row,.actions,.ef-actions) button:not(.link,.textAction,.ef-link),
+.ob-workbench #fieldCenter .ef-btn:not(.ef-link),
+#bot :is([id="obClock"],.obSideBtn,.obButtons button,[id="obSuggestions"] button,.obStrong,.obPrimary) {
+  box-sizing:border-box; gap:var(--ob-2); min-height:var(--ob-control); padding:6px var(--ob-3);
+  border:1px solid var(--ob-input); border-radius:var(--ob-radius); color:var(--ob-ink);
+  background:var(--ob-surface); font:550 14px/1.5 var(--ob-font); text-decoration:none;
+  box-shadow:none; cursor:pointer; align-items:center; justify-content:center;
+}
+.ob-button { display:inline-flex }
+.ob-button.small,.ob-workbench .ob-grid .ef-btn:not(.ef-link) { min-height:var(--ob-compact);font-size:13px;padding:4px 10px }
+.ob-button.large { min-height:var(--ob-large); padding-inline:var(--ob-4) }
+:is(.ob-button,.ob-workbench .row button:not(.link,.textAction),.ob-workbench #fieldCenter .ef-btn:not(.ef-link,.primary,.ef-blue,.danger),
+#bot :is([id="obClock"],.obSideBtn,.obButtons button,[id="obSuggestions"] button)):not(:disabled):hover {
+  background:var(--ob-subtle); border-color:#748c9c; color:var(--ob-ink)
+}
+:is(.ob-button.primary,.ob-workbench button.primary,.ob-workbench #fieldCenter .ef-btn.primary,
+#bot :is(.obPrimary,[id="obSend"]:not(.obCancel),.obStrong,.obButtons .obStrong)) {
+  background:var(--ob-action); border-color:var(--ob-action); color:white; border-radius:var(--ob-radius); box-shadow:none;
+}
+:is(.ob-button.primary,.ob-workbench button.primary,.ob-workbench #fieldCenter .ef-btn.primary,
+#bot :is(.obPrimary,[id="obSend"]:not(.obCancel),.obStrong,.obButtons .obStrong)):not(:disabled):hover {
+  background:var(--ob-hover); border-color:var(--ob-hover);color:white
+}
+:is(.ob-button.primary,.ob-workbench button.primary,.ob-workbench #fieldCenter .ef-btn.primary,
+#bot :is(.obPrimary,[id="obSend"]:not(.obCancel),.obStrong,.obButtons .obStrong)):not(:disabled):active {
+  background:var(--ob-press);border-color:var(--ob-press);color:white
+}
+.ob-button.danger,.ob-workbench button.danger,#bot #obForget { color:var(--ob-bad); background:white; border-color:#d2a299 }
+.ob-button.danger:not(:disabled):hover,.ob-workbench button.danger:not(:disabled):hover,#bot #obForget:not(:disabled):hover {
+  color:var(--ob-bad); background:var(--ob-bad-bg); border-color:var(--ob-bad)
+}
+body :is(.ob-button,button,.ef-btn,input,select,textarea):disabled { cursor:not-allowed }
+.ob-workbench button.primary:disabled,body :is(.ob-button,button.primary,#fieldCenter .ef-btn,#obSuggestions button,.obButtons button):disabled {
+  opacity:1; color:#657482; background:#e9eef2; border-color:#d5dee5; box-shadow:none
+}
+.ob-input,.ob-workbench :is(input:not([type=radio],[type=checkbox],[type=range],[type=color],[type=file]),select,textarea),
+.ob-workbench #fieldCenter :is(.ob-search input,select,.ef-input),#bot :is(dialog input:not([type=checkbox]),select) {
+  box-sizing:border-box; min-height:var(--ob-control); padding:6px 10px; background:white; color:var(--ob-ink);
+  font:14px/1.5 var(--ob-font); border:1px solid var(--ob-input); border-radius:var(--ob-radius); box-shadow:none
+}
+body :is(input,textarea)::placeholder {color:#607587;opacity:1}
+body :is(input,textarea,select)[aria-invalid=true] { border-color:var(--ob-bad); box-shadow:inset 3px 0 var(--ob-bad) }
+body :is(.ob-dialog,dialog),#bot dialog,.ob-workbench #fieldCenter .ef-dialog {
+  background:var(--ob-surface); color:var(--ob-ink); padding:var(--ob-6);
+  border-radius:var(--ob-panel);border:1px solid var(--ob-line);box-shadow:var(--ob-overlay);
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto; box-sizing:border-box;
+}
+body dialog::backdrop,#bot dialog::backdrop { background:#081b2d73 }
+body :is(dialog,.ob-dialog) h2,#bot dialog h2 { font-size:19px; font-weight:650; margin:0 0 var(--ob-4) }
+body :is(.ob-table,.ob-grid,.ef-table,.sheet .scroll table) {
+  border-collapse:collapse; font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums
+}
+body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) :is(th,td) {
+  padding:var(--ob-3) var(--ob-4); border-bottom:1px solid var(--ob-rule);
+  font-size:14px; line-height:1.5; text-align:left
+}
+body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) th {
+  padding-block:10px; color:var(--ob-detail); font-size:13px; font-weight:600;
+  background:var(--ob-subtle); white-space:nowrap; border-bottom-color:var(--ob-line)
+}
+body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) tbody tr:hover td { background:#f4f8fa }
+body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) td.ob-number { text-align:right }
+body :is(.ob-flag,.ob-result,.ef-pill,.ob-badge) { --tone:var(--ob-rest); --tint:var(--ob-rest-bg) }
+body :is(.ob-flag,.ob-result,.ef-pill,.ob-badge):is(.good,.ok,.online) { --tone:var(--ob-ok); --tint:var(--ob-ok-bg) }
+body :is(.ob-flag,.ob-result,.ef-pill,.ob-badge):is(.warn,.waiting,.partial,.stale) { --tone:var(--ob-warn); --tint:var(--ob-warn-bg) }
+body :is(.ob-flag,.ob-result,.ef-pill,.ob-badge):is(.bad,.offline) { --tone:var(--ob-bad); --tint:var(--ob-bad-bg) }
+.ob-badge,.ob-workbench :is(.ob-flag,.ef-pill) {
+  align-items:center; gap:6px; color:var(--tone); background:var(--tint); font:550 13px/20px var(--ob-font);
+  border-radius:var(--ob-badge); padding:2px 8px; border:0; white-space:nowrap
+}
+.ob-badge { display:inline-flex }
+.ob-badge::before { content:""; width:7px;height:7px; background:currentColor; flex:none }
+.ob-badge.good::before { border-radius:50% }
+.ob-badge.warn::before { transform:rotate(45deg) }
+.ob-badge.bad::before { clip-path:polygon(50% 0,100% 100%,0 100%); width:9px;height:9px }
+/* Keep every choice distinct. Avoid joined borders and negative margins. */
+.ob-filters,.ob-segment,#bot .obFilters {
+  display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap;padding:3px;
+  background:#e7edf2;border:1px solid #dfe7ed;border-radius:12px
+}
+.ob-segment button,.ob-workbench #fieldCenter .ob-filters .ef-btn,#bot .obFilters button {
+  background:transparent;color:var(--ob-detail);border:1px solid transparent;
+  padding:4px 11px;min-height:var(--ob-compact);font:550 13px/1.45 var(--ob-font);box-shadow:none;cursor:pointer
+}
+.ob-segment button:hover,.ob-workbench #fieldCenter .ob-filters .ef-btn:hover,#bot .obFilters button:hover {
+  background:#f8fafb;border-color:transparent
+}
+.ob-segment button[aria-pressed=true],.ob-workbench #fieldCenter .ob-filters .ef-btn[aria-pressed=true],#bot .obFilters button[aria-pressed=true] {
+  background:var(--ob-raised);color:white;border-color:var(--ob-raised);box-shadow:0 1px 3px #192b3b1f
+}
+body :is(button,a,select,input,textarea,summary,[tabindex]):focus-visible,
+#bot :is(button,a,select,input,textarea,summary):focus-visible,.ob-workbench #fieldCenter :is(button,input,select):focus-visible {
+  outline:2px solid var(--ob-focus); outline-offset:2px
+}
+body :is(.rail,#obRail) :is(a,button):focus-visible,#bot #obRail :is(a,button):focus-visible {
+  outline-color:var(--ob-signal); outline-offset:-2px
+}
+@media(max-width:920px) {
+  :root { --ob-top:56px; --ob-inset:16px }
+}
+@media(max-width:640px) {
+  :root { --ob-inset:12px; --ob-compact:36px; --ob-control:40px }
+  body :is(.ob-dialog,dialog),#bot dialog,.ob-workbench #fieldCenter .ef-dialog { padding:16px }
+  body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) :is(th,td) { padding:10px 12px }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto }
+  :root:not([data-motion=smooth]) :is(body,body *),:root:not([data-motion=smooth]) body *::before,
+  :root:not([data-motion=smooth]) body *::after {
+    transition:none!important; animation:none!important;scroll-behavior:auto!important
+  }
+  :root:not([data-motion=smooth]) body :is(button,a,summary,input,textarea,select,[role=button]) {
+    transition:color 95ms ease-out,background-color 105ms ease-out,border-color 100ms ease-out,box-shadow 100ms ease-out!important
+  }
+}
+@media(forced-colors:active) {
+  body :is([aria-pressed=true],[aria-selected=true],.obCurrent,.primary) { outline:2px solid Highlight;outline-offset:-3px }
+  body :is(.ob-badge,.ob-flag,.ef-pill) { border:1px solid CanvasText }
+}
+
+/* Same row geometry, text and position in both navigation rails. */
+#bot .obBrand,.ob-workbench .toolbar .logo {
+  box-sizing:border-box;display:flex;align-items:center;flex:none;min-height:var(--ob-top);height:var(--ob-top);
+  background:var(--ob-rail);color:white;gap:12px;padding:0 20px;border-bottom:1px solid #344958;
+}
+#bot .obBrand b,.ob-workbench .toolbar .logo>div { font:650 18px/1.2 var(--ob-font);letter-spacing:.08em;white-space:nowrap }
+#bot .obBrand img,.ob-workbench .toolbar .logo .companyMark { width:29px;height:39px;object-fit:contain;flex:none }
+#bot .obBrand b small,.ob-workbench .toolbar .logo small {
+  display:block; font:500 11px/1.3 var(--ob-font);color:#b9cbd8;letter-spacing:.085em;margin-top:3px
+}
+#bot #obRail,.ob-workbench .frame .rail { background:var(--ob-rail);color:var(--ob-inverse);border:0;gap:0 }
+#bot #obRail .obCap,.ob-workbench .frame .rail .obModulesLabel {
+  display:block; margin:20px 14px 8px; padding:0; color:var(--ob-dim);font:500 12px/1.5 var(--ob-font);letter-spacing:.09em
+}
+#bot #obRail #obTools,.ob-workbench .frame .rail #apps5 {display:grid;gap:4px;padding:0;border:0;margin:0;min-width:0}
+#bot #obRail :is(button,a):not(#obHide),.ob-workbench .rail #apps5 button,.ob-workbench .rail .home11 {
+  display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:42px;height:42px;
+  border:0;border-radius:var(--ob-radius);color:var(--ob-inverse);background:transparent;
+  font:500 14px/1.5 var(--ob-font);padding:0 14px;gap:12px;margin:0;flex:none;text-decoration:none;box-shadow:none
+}
+#bot #obRail #obTools .obNavIcon,.ob-workbench .rail .obNavIcon,#bot #obRail .obIcon {
+  width:18px; height:18px; margin:0; color:var(--ob-dim);opacity:1;transform:none;flex:none;
+}
+#bot #obRail :is(button,a):not(#obHide):hover,.ob-workbench .rail #apps5 button:hover,.ob-workbench .rail .home11:hover {
+  color:white;background:var(--ob-raised)
+}
+#bot:not(.obTalking) #obRail #obOverview,#bot.obTalking #obRail .obCurrent,.ob-workbench .rail #apps5 button.active {
+  background:#304555; color:white; box-shadow:none;font-weight:650
+}
+#bot:not(.obTalking) #obRail #obOverview svg,.ob-workbench .rail #apps5 button.active svg,.ob-workbench .rail .home11 svg {
+  color:var(--ob-signal)
+}
+#bot .obHead,#bot .obSideTitle,.ob-workbench header .toolbar {
+  display:flex;align-items:center;flex:none; height:var(--ob-top);min-height:var(--ob-top);gap:var(--ob-3);
+  color:var(--ob-ink); background:white; border-bottom:1px solid var(--ob-line);box-sizing:border-box;
+}
+#bot .obHead h1,.ob-workbench header .sectionName { color:var(--ob-ink); font:650 18px/1.4 var(--ob-font);letter-spacing:.02em }
+#bot #obEnv,.ob-workbench header .modes #origin {
+  color:var(--ob-detail);background:var(--ob-rest-bg);padding:3px 8px;border-radius:var(--ob-badge);
+  font:500 12px/1.5 var(--ob-font);white-space:nowrap;letter-spacing:0;border:0
+}
+#bot #obRail { padding:0 12px 14px }
+#bot #obRail .obBrand { margin:0 -12px 16px }
+#bot #obRail .obCap { flex:none }
+#bot #obRail #obTools { flex:none; width:100% }
+@media(min-width:1141px) {
+  .ob-workbench .frame .rail { padding:16px 12px }
+  .ob-workbench .rail #apps5 { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:1140px) {
+  .ob-workbench[data-view] .frame {display:block}
+  .ob-workbench .frame .rail .obModulesLabel { display:none }
+  .ob-workbench .frame .rail #apps5 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));flex:1;min-width:0!important;min-height:0;gap:0 }
+  .ob-workbench .frame .rail { display:flex; flex-direction:row;align-items:center;gap:0; padding:0;overflow:auto }
+  .ob-workbench .frame .rail #apps5 button,.ob-workbench .frame .rail .home11 { justify-content:center;gap:7px;font-size:14px;height:46px;padding:0 4px;border-radius:0 }
+  .ob-workbench .frame .rail #apps5 button.active { box-shadow:inset 0 -3px var(--ob-signal) }
+  .ob-workbench .frame .rail .home11 { width:20%;flex-shrink:0 }
+}
+@media(max-width:640px) {
+  .ob-workbench .frame .rail #apps5 button,.ob-workbench .frame .rail .home11 { font-size:13px;padding:0 1px;white-space:nowrap }
+  .ob-workbench .rail .obNavIcon { display:none }
+  .ob-workbench .toolbar .logo>div { font-size:16px }
+}
+@media(max-width:360px) {
+  .ob-workbench .frame .rail #apps5 button,.ob-workbench .frame .rail .home11 { font-size:12px }
+}
+
+/* One geometry contract for controls, including generated and legacy actions. */
+body :is(button,[role=button],[role=tab],.ob-button,.ef-btn,.ob-link,.home11,summary,
+         input:not([type=radio],[type=checkbox],[type=range]),select,textarea) {
+  border-radius:var(--ob-radius)!important;
+}
+body :is(button,[role=button],[role=tab],.ob-button,.ef-btn,summary,a[href]) {
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+body :is(.ob-button,button:not(.link,.ef-link,.textAction,.ob-project-link),[role=button],.home11) {
+  user-select:none;
+}
+body :is(.ob-button,button,input,select,textarea,summary,[role=button],a[href]) {
+  transition:background-color var(--ob-fast) var(--ob-ease),color var(--ob-fast) var(--ob-ease),
+    border-color var(--ob-fast) var(--ob-ease),box-shadow var(--ob-fast) var(--ob-ease),
+    scale var(--ob-fast) var(--ob-ease);
+}
+body :is(.ob-button,button:not(:disabled),[role=button]:not([aria-disabled=true]),.home11,summary):active {
+  scale:.976;transition-duration:65ms;
+}
+body :is(.ob-project-link,.obDevice,.ef-choice,.deviceTile,[role=tab],.home11,#apps5 button):active {scale:.989}
+body :is(input,textarea,select):not(:disabled,[type=checkbox],[type=radio],[type=range],[type=file],[type=color],[aria-invalid=true]):focus {
+  border-color:var(--ob-focus);
+  box-shadow:0 0 0 3px rgb(8 112 179 / 12%);
+}
+body :is(input,select,textarea):focus-visible {outline-offset:1px}
+body :is(.ob-button,button):focus-visible {outline-offset:2px}
+body :is(input,button,select,textarea,[role=button],a,summary) { scroll-margin-block:8px }
+body :is(.ob-button,button).primary:not(:disabled),.ob-workbench #fieldCenter button.ef-btn.primary:not(:disabled),
+#bot #obSend:not(:disabled,.obCancel) {box-shadow:0 1px 2px #7432081f,inset 0 1px #ffffff17}
+body :is(.ob-button,button).primary:not(:disabled):active,.ob-workbench #fieldCenter button.ef-btn.primary:active:not(:disabled) {
+  box-shadow:inset 0 2px 3px #61230524
+}
+body input[type=file]::file-selector-button {
+  font:inherit;padding:6px 10px;border:1px solid var(--ob-line);border-radius:var(--ob-radius);
+  background:var(--ob-surface);color:var(--ob-ink);cursor:pointer
+}
+@media (hover:hover) and (pointer:fine) {
+  body :is(.ob-button,button).primary:not(:disabled):hover,
+  .ob-workbench #fieldCenter button.ef-btn.primary:not(:disabled):hover {
+    box-shadow:0 3px 9px #95380326,inset 0 1px #ffffff16
+  }
+  body :is(.link,.textAction,.ef-link,summary):not(:disabled):hover {color:var(--ob-action)}
+  body :is(select,.ob-input,textarea):not(:disabled,[aria-invalid=true]):hover {border-color:#869bac}
+  body :is(.ob-table,.sheet .scroll table,#fieldCenter .ob-grid,#fieldCenter .ef-table) td {
+    transition:background-color 95ms ease-out
+  }
+}
+@media not (forced-colors:active) {
+  body:is(.ob-workbench,.ob-assistant,.ob-sheet) select:not([multiple],[size]) {
+    appearance:none;cursor:pointer;padding-right:32px!important;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='%23475f72' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.6' fill='none' d='m4 6 4 4 4-4'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px!important;
+  }
+  body:is(.ob-workbench,.ob-assistant,.ob-sheet) select:disabled {cursor:not-allowed}
+}
+body :is(dialog[open],.ob-dialog[open]),#bot dialog[open],.ob-workbench #fieldCenter .ef-dialog {
+  border-radius:var(--ob-dialog);box-shadow:var(--ob-overlay)
+}
+@media screen {
+  dialog[open] {animation:ob-dialog-in 190ms var(--ob-ease)}
+  dialog[open]::backdrop {animation:ob-shade-in 155ms ease-out}
+  #toast:not([hidden]),#obToast:not([hidden]) {animation:ob-toast-in 165ms var(--ob-ease)}
+}
+@keyframes ob-dialog-in {from {opacity:.45;translate:0 7px;scale:.99}}
+@keyframes ob-shade-in {from {opacity:0}}
+@keyframes ob-toast-in {from {opacity:0;translate:0 5px}}
+@media(forced-colors:active) {
+  body :is(button,a,summary,input,select,textarea):focus-visible {outline:2px solid Highlight}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root:not([data-motion=smooth]) body :is(button,a,[role=button],[role=tab],summary):active {scale:none!important}
+  :root:not([data-motion=smooth]) body :is(a,button) svg,
+  :root:not([data-motion=smooth]) body #return7 [aria-hidden] {translate:none!important}
+  :root:not([data-motion=smooth]) dialog[open]::backdrop {animation:none!important}
+}
+
+/* 'Immediately' is also useful for keyboard-only and low-power terminals. */
+:root[data-motion=off] :is(body,body *),:root[data-motion=off] body *::before,
+:root[data-motion=off] body *::after,:root[data-motion=off] dialog::backdrop,
+:root[data-motion=off] body :is(button,a,summary,input,textarea,select,[role=button]) {
+  transition:none!important;animation:none!important;scroll-behavior:auto!important
+}
+:root[data-motion=off] body :is(button,a,summary,[role=button],[role=tab]):active {scale:none!important}
+:root[data-motion=off] body :is(a,button) svg,:root[data-motion=off] body #return7 [aria-hidden] {translate:none!important}

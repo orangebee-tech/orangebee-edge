@@ -7,6 +7,21 @@ use std::{
     thread,
 };
 
+#[test]
+fn screen_routes_expose_only_the_built_in_script() {
+    for (html, key) in [(crate::HTML, "workbench"), (crate::ASSISTANT, "assistant")] {
+        let script = crate::screen_script(html).unwrap().trim();
+        assert!(script.starts_with(&format!(
+            "window.obShell7.install(\"{key}\",\"{}\",",
+            env!("CARGO_PKG_VERSION")
+        )));
+        assert!(script.ends_with("});"));
+        assert!(!script.contains("</script>"));
+    }
+    assert_eq!(crate::screen_script("<script>anything</script>"), None);
+    assert_eq!(crate::screen_script("<script>/* ORANGEBEE_SCREEN */"), None);
+}
+
 fn fixture() -> Device {
     Device::parse(&demo_config(502), false).unwrap()
 }

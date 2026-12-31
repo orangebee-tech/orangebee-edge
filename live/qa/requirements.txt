@@ -1,0 +1,8 @@
+# Independent loopback verification. Edge itself does not need Python.
+asyncua==2.2.0
+python-snap7==3.9.1
+amqtt==0.12.2
+paho-mqtt==2.2.0
+openpyxl==3.1.5
+psutil==7.2.2
+cryptography==51.0.1

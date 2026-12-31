@@ -1,7 +1,12 @@
 // Isolated view of the frozen profile. Only a human click may start reading.
 function liveView(){
- const request=async(path,data,timeout=4000)=>{
-    const r=await fetch('/'+path,{method:'POST',headers:{'X-Edge-Request':'manual','Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
+ const request=async(path,data,timeout=4000,cancel)=>{
+    if(['project/deploy','project/control','control'].includes(path)&&!data?.command_id&&window.crypto?.randomUUID)data={...data,command_id:crypto.randomUUID()};
+    if(['control','shift','alarm','alarm-preview'].includes(path)){
+      const profile=channels[data?.channel??0]?.device;
+      if(profile?.fingerprint)data={...data,session:efBackend.session,fingerprint:profile.fingerprint}
+    }
+    const r=await fetch('/'+path,{method:'POST',headers:{'X-Edge-Request':'manual','Content-Type':'application/json'},body:JSON.stringify(data),signal:cancel?AbortSignal.any([cancel,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
     if(!r.ok)throw Error('本机服务不可用');
     const out=await r.json();if(out.error&&path!=='snapshot')throw Error(out.error);
     return out;
@@ -20,13 +25,13 @@ function liveView(){
  const profileKey=()=>JSON.stringify(d);
  const stateMsg=()=>{
     if(!snap)return '本机服务未连接。';
-    return ({stopped:'请核对读取范围。确认后才会向设备发出读取请求。',waiting:'正在等待设备响应。',lost:'无法确认服务状态，已隐藏实时值。',offline:(snap.error||'设备无响应')+'。历史值仅供参考。',partial:'部分读数不符合点位类型，已隔离无效值。',online:isWire(d)?'定长帧通过长度、帧头与配置的校验规则。':isWeb(d)?'收到 HTTP 200 响应，JSON 字段类型有效。':'有效响应已通过事务号、站号、功能码和长度校验。',stale:'上次响应已过期，请检查通信链路。'})[snap.state];
+    return ({stopped:'请核对读取范围。确认后才会向设备发出读取请求。',waiting:'正在等待设备响应。',lost:'无法确认服务状态，已隐藏实时值。',offline:(snap.error||'设备无响应')+'。历史值仅供参考。',partial:'部分读数不符合点位类型，已隔离无效值。',online:d?.fingerprint?'本轮点位通过协议解析和质量检查。':isWire(d)?'定长帧通过长度、帧头与配置的校验规则。':isWeb(d)?'收到 HTTP 200 响应，JSON 字段类型有效。':'有效响应已通过事务号、站号、功能码和长度校验。',stale:'上次响应已过期，请检查通信链路。'})[snap.state];
  };
  let pending=null;
  function review(x=d,epoch=snap.generation,id=focusId,fromLibrary=false){
     write('peerName',(x.bench?'本机模拟设备':'已配置设备')+' · '+x.name+'　'+x.endpoint);
     write('rangeText',driver(x)+'　'+scope(x)+'　每 '+x.period_ms+' ms 读取 '+x.points.length+' 个测点');
-    const web=isWeb(x);
+    const web=isWeb(x)||x.points.some(p=>!!p.key);
     $('checkTable').replaceChildren(gridTable(['点位',web?'字段':'偏移','类型',...(!web&&!isBit(x)?['字节序']:[]),'倍率','偏置','单位'],x.points.map(p=>[p.name,field(p),p.type,...(!web&&!isBit(x)?[p.order]:[]),p.scale,p.bias,p.unit])));
     $('approveStart').hidden=!fromLibrary&&(snap.running||snap.state==='lost');
     pending={id,x,epoch,fromLibrary};session=JSON.stringify(x)+'|'+epoch;
@@ -66,7 +71,7 @@ function liveView(){
     el.innerHTML=out+'<path d="'+line+'" stroke="#345e76" stroke-width="2" fill="none"/>'+dot;
  }
  function fillTable(){
-    const t=gridTable(['点位',isWeb(d)?'JSON 字段':'零基偏移','当前值','质量','上次有效值','有效时间'],d.points.map((p,i)=>[
+    const t=gridTable(['点位',d.points.some(p=>!!p.key)?'字段 / 节点':'零基偏移','当前值','质量','上次有效值','有效时间'],d.points.map((p,i)=>[
       action(p.name,()=>{idx=i;paint();},'link'),field(p),'','','','']));
     $('devTable').replaceChildren(t);
  }
@@ -110,7 +115,7 @@ function liveView(){
     all('[data-test]').forEach(b=>b.disabled=!snap.running||lock||state==='lost'||['restore','disconnect','invalid'][snap.fault]===b.dataset.test);
     const context=$('devContext');
     const fact=d.points[idx].name+'　'+display(idx,current(idx));
-    context.replaceChildren(make('small','当前测点　/　'+(isWeb(d)?'字段 ':'偏移 ')+field(d.points[idx])),make('strong',fact),make('p',stateMsg()));
+    context.replaceChildren(make('small','当前测点　/　'+(d.points[idx]?.key?'字段 ':'偏移 ')+field(d.points[idx])),make('strong',fact),make('p',stateMsg()));
     context.className=state==='online'?'ok':state==='stopped'?'':'attention';
     $('devError').hidden=!['offline','lost','partial','stale'].includes(state);
     write('devError',stateMsg());
@@ -230,23 +235,63 @@ function liveView(){
  };
  /* navigation */
  const oldGo=go;
+ function renderDestination7(id,target){
+    if(id==='empty7')return emptyView7(target);
+    if(id==='engineering'){
+      openEngineering7();write('core','');write('origin',efBackend.demo||channels[0]?.device.bench?'本机模拟':'只读工作区');return
+    }
+    during7(target);
+    if(id==='fieldCenter')return efOpen(target);
+    if(id==='assembly')return openAssembly6();
+    if(ops.includes(id)){write('core','');return sync5()}
+    if(id==='forge'){write('origin','离线调试');write('core','Rust · 协议生成');return}
+    if(id==='live'){headerState();return refresh(true)}
+    if(id==='library'){headerState();return getFleet()}
+    write('core','Rust / WASM · 本机');
+    if(id!=='studio')write('origin',id==='monitor'||id==='channel'?'模拟数据':'本地草稿')
+ }
  go=target=>{
-    const id=base7(target);
+    if(!routes7.has(target))return;
+    const before=page7;
+    const id=!channels.length&&needsDevices7(target)?'empty7':base7(target);
     if(target!=='replay'){cleanTime();scene?.update([],false)}
+    if(active==='fieldCenter'&&id!=='fieldCenter'){
+      efTurn++;efLoading=false;obDrawToken++;obProtocolStop()
+    }
     task5++;$('plantLost').hidden=true;
     oldGo(id);
-    setTabs7(target);during7(target);
-    const label=({watch:'实时监控平台',alarms:'报警管理系统',twin:'数字孪生平台',assembly:'数字孪生 · 装配设计',forge:'协议工坊'})[id]||'设备接入平台';
-    document.querySelector('.sectionName').textContent=label;
-    if(id==='assembly'){openAssembly6();return}
-    if(ops.includes(id)){write('core','Rust · 共享采集服务');sync5();return}
-    if(id==='forge'){write('origin','离线调试');write('core','Rust · 协议生成');return}
-    if(id==='live'){headerState();refresh(true)}
-    else if(id==='library'){headerState();getFleet()}
-    else{write('core','Rust / WASM · 本机');if(id!=='studio')write('origin',id==='monitor'||id==='channel'?'模拟数据':'本地草稿')}
+    setTabs7(target);
+    document.querySelector('.sectionName').textContent=nav7.getAttribute('aria-label');
+    const work=renderDestination7(id,target);
+    if(before!==target)window.obShell7.enter(panel7,work,!!before)
  };
  // The original navigation callbacks look up go on every click.
  window.addEventListener('resize',graph);setInterval(refresh,550);
- reload5().then(menu7).catch(()=>go('library'));
+ for(const button of all('#apps5 [data-view]')){
+   const home=button.dataset.view==='library'?'edge':button.dataset.view;
+   button.onclick=()=>{if(page7!==home)go(home)}
+ }
+ // Keep an unfinished draft in this tab while the assistant is open. Suspend
+ // hidden polling and invalidate outstanding reads before showing another view.
+ let suspended7=null;
+ window.addEventListener('ob-screen',e=>{
+    if(e.detail==='assistant'){
+      suspended7=active;active='assistant';efTurn++;task5++;ticket++;
+      efLoading=false;busy=false;scene?.update([],false);
+      if(play5){clearInterval(play5);play5=null;write('playTwin','回放')}
+      return
+    }
+    if(suspended7===null)return;
+    active=suspended7;suspended7=null;
+    if(!page7||location.hash!=='#'+page7){menu7();return}
+    if(active==='fieldCenter'){
+      if(obDailyPage(page7))$('efContent').classList.add('ob-paused');
+      if(page7!=='onboard'||!$('efContent').querySelector(':not(.ef-loading)'))efPull(true)
+    }else if(ops.includes(active))sync5();
+    else if(active==='library')getFleet();
+    else if(active==='live')refresh(true);
+    else if(active==='assembly')openAssembly6()
+ });
+ reload5().then(menu7).catch(()=>{if(location.pathname!=='/bot')go('edge')});
 }
 if(core)liveView();

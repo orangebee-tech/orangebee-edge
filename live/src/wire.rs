@@ -115,6 +115,16 @@ impl Frame {
         let start = Instant::now();
         let mut stream = TcpStream::connect_timeout(&addr.into(), timeout)
             .map_err(|_| "连接失败，检查推送服务")?;
+        let data = self.read_from(&mut stream, timeout, start)?;
+        self.decode(fields, &data)
+    }
+    pub fn read_from(
+        &self,
+        stream: &mut TcpStream,
+        timeout: Duration,
+        start: Instant,
+    ) -> Result<Vec<u8>, String> {
+        self.payload_end()?;
         let mut data = [0u8; 256];
         let mut n = 0;
         while n < self.size {
@@ -130,7 +140,7 @@ impl Frame {
             }
             n += got;
         }
-        self.decode(fields, &data[..n])
+        Ok(data[..n].to_vec())
     }
 }
 impl Field {

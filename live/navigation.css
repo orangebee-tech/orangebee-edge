@@ -1,23 +1,17 @@
-#tabs7{display:flex;align-items:stretch;justify-content:flex-start;margin:0;position:relative;background:#fff;border-bottom:1px solid var(--line);min-height:46px;padding:0 16px;gap:16px;overflow-x:auto;scrollbar-width:thin}
-#tabs7 button{background:transparent;font-size:14px;color:#555a54;border:0;border-radius:0;white-space:nowrap;padding:0 6px;flex:0 0 auto;min-width:max-content;gap:7px}
-#tabs7 button:hover{background:#f6f6f3}
-#tabs7 button[aria-selected=true]{font-weight:650;color:var(--action);box-shadow:inset 0 -3px var(--action)}
-#tabs7 button:focus-visible{outline-offset:-3px}
 #badge{margin:0}
 #apps5{border:0;padding-bottom:0}
 #apps5 button{gap:10px}
-body:not(.engineering7) .rail :is(.assetTree,.examples),body:not([data-module=library]) .rail #create{display:none}
-.rail #create{margin-top:10px}
+.rail :is(.assetTree,.examples,#create){display:none}
 .rail nav[hidden],#engine7{display:none!important}
 body[data-view=assembly] .frame{display:grid}
 body[data-view=assembly] .rail{display:flex}
-.aGrid{height:calc(100dvh - 158px);min-height:610px;grid-template-columns:clamp(178px,14vw,240px) minmax(0,1fr) clamp(304px,23vw,390px)}
+.aGrid{grid-template-columns:clamp(178px,14vw,240px) minmax(0,1fr) clamp(304px,23vw,390px)}
 .bench,.livebench,.libwrap{min-height:calc(100dvh - 132px)}
 #choose7,#allPoints7,#rules7,#map7,.play5,#twinLive{display:none}
 body[data-page=trend] #choose7,body[data-page=replay] #twinLive{display:inline-flex}
 body[data-page=trend] #watch .pair5{grid-template-columns:1fr}
 body[data-page=trend] #trace5 svg{height:clamp(165px,28vh,340px);width:100%}
-body[data-page=trend] #watch .pair5>.sheet:first-child,body[data-page=signals] #watch .pair5,body[data-page=rules] #alarms>:not(#rules7),body[data-page=mapping] #twin>:not(#map7){display:none}
+body[data-page=trend] #watch .pair5>.sheet:first-child,body[data-page=signals] #watch .pair5,body[data-page=rules] #alarms>:not(#rules7,.worktitle),body[data-page=mapping] #twin>:not(#map7,.worktitle),body[data-page=rules] #alarms>.worktitle .actions,body[data-page=mapping] #twin>.worktitle :is(small,.actions){display:none}
 body[data-page=signals] #allPoints7,body[data-page=mapping] #map7{display:block}
 body[data-page=rules] #rules7{display:grid}
 body[data-page=replay] .play5{display:flex;align-items:center;gap:10px}
@@ -31,13 +25,12 @@ body[data-page=replay] .play5{display:flex;align-items:center;gap:10px}
 #bind5{max-width:760px}
 #ruleList7 td{padding-block:9px}
 #rule5 #ruleIssue{color:#b04417}
-@media(max-width:1170px){#tabs7{gap:7px;padding:0 10px}#tabs7 button{padding-inline:4px;font-size:13px}
+@media(max-width:1170px){
 .aGrid{grid-template-columns:170px minmax(0,1fr) 286px}#assembly .aBar{gap:6px;padding:0 10px}#assembly .actions{gap:3px}#assembly .aBar button{padding-inline:6px}#autosave6{display:none}}
-@media(max-width:920px){body[data-view=assembly] .frame{display:block}.rail #apps5{width:100%;min-width:0!important;margin:0;gap:0}.rail #apps5 button{padding:0 2px;justify-content:center;flex:1;font-size:13px;min-height:39px}.rail #create{display:none}
-#tabs7{min-height:41px;gap:10px}#tabs7 button{min-height:39px}#rules7{grid-template-columns:minmax(0,1fr)}#rules7 #rule5{grid-row:1}}
-@media(max-width:610px){#watch .worktitle,.suite .worktitle{flex-wrap:wrap;gap:6px}#choose7{max-width:100%}#tabs7{gap:8px;padding-left:8px}}
+@media(max-width:920px){body[data-view=assembly] .frame{display:block}.rail #apps5{width:100%;min-width:0!important;margin:0;gap:0}.rail #apps5 button{padding:0 2px;justify-content:center;flex:1;font-size:13px;min-height:39px}
+#rules7{grid-template-columns:minmax(0,1fr)}#rules7 #rule5{grid-row:1}}
+@media(max-width:610px){#watch .worktitle,.suite .worktitle{flex-wrap:wrap;gap:6px}#choose7{max-width:100%}}
 
-@media(max-width:610px){#tabs7{gap:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding:0}#tabs7 button{justify-content:center;min-width:0;padding:0 1px;font-size:13px;gap:3px}#tabs7 #badge{display:none}body[data-module=alarms] #tabs7{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 #quality8{display:none}body[data-page=quality] #watch .pair5{display:none}body[data-page=quality] #quality8{display:block;order:5}body[data-page=quality] #watch:not([hidden]){display:flex;flex-direction:column}#quality8 .scroll{max-height:none}#quality8 td{padding:7px 10px}#qualityRows table{table-layout:fixed;min-width:1040px}#qualityRows th:nth-child(1){width:165px}#qualityRows th:nth-child(2){width:110px}#qualityRows th:nth-child(4),#qualityRows th:nth-child(5){width:88px}#qualityRows th:nth-child(6),#qualityRows th:nth-child(7){width:112px}.qualityStrip{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));height:16px;gap:2px;min-width:300px;background:#f2f3ef}.qualityStrip i{display:block;padding:0;overflow:hidden;width:auto;height:16px;min-width:0;background:#278479}.qualityStrip .partial{background:#e9a736}.qualityStrip .empty{background:#cb4936}.qualityStrip .gap{background:#333c46}
 
@@ -59,4 +52,3 @@ body[data-page=storage] #watchStats:empty{display:none}
 #blocks9 .q2{color:#935017}
 #blocks9 small{white-space:nowrap}
 @media(max-width:1040px){#flow9{grid-template-columns:1fr}#flow9 article{padding:12px 16px}}
-@media(max-width:610px){body[data-module=watch] #tabs7{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}body[data-module=watch] #tabs7 button{font-size:12px;letter-spacing:-.4px}}

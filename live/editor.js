@@ -3,6 +3,8 @@ function startEditor6(){
  let doc=A.sample(),sel=14,view,tab=0,waiting=false,pending=null,preview=false,history=[],future=[],draftId=0;
  const current=()=>A.find(doc,sel),guard=()=>!pending&&!waiting&&!preview;
  const hint=t=>write('status6',t);
+ const showGestures=()=>hint(matchMedia('(pointer:coarse),(max-width:850px)').matches?
+   '拖动零件可移动 · 拖动空白处可旋转':'拖动零件可移动 · 拖动空白处可旋转 · 右键平移');
  try{const raw=localStorage.getItem(storage);if(raw){doc=A.validate(JSON.parse(raw));sel=doc.objects.at(-1)?.id||0}}catch{toast('本地装配未能读取，已打开示例。')}
  const update=()=>{try{localStorage.setItem(storage,JSON.stringify(doc));write('autosave6','已保存到本机')}catch{write('autosave6','无法自动保存，请导出')}}
  const say=(s,role='')=>{
@@ -46,7 +48,7 @@ function startEditor6(){
       const folder=(id,depth)=>{
         for(const o of doc.objects.filter(t=>t.parent===id)){
           if(!q||o.n.toLowerCase().includes(q)){
-            const b=action((depth?'└ ':'')+o.n,()=>{select(o.id);view.fit(o.id)});
+            const b=action((depth?'└ ':'')+o.n,()=>{select(o.id);view.fit(o.id,true)});
             b.style.paddingLeft=(8+Math.min(depth,7)*11)+'px';b.classList.toggle('chosen6',o.id===sel);root.append(b);
           }
           folder(o.id,depth+1)
@@ -60,7 +62,7 @@ function startEditor6(){
         const pic=make('img');pic.src=view.thumb(o);pic.draggable=false;pic.alt='';
         b.append(pic,make('span',o.n));b.draggable=true;b.title=o.n+' · '+[o.w,o.d,o.h].join(' × ')+' mm';
         b.ondragstart=e=>{if(!guard())return e.preventDefault();e.dataTransfer.setData('text/plain',key);e.dataTransfer.effectAllowed='copy';hint('放到零件上自动吸附，按 Shift 放在地面')};
-        b.ondragend=()=>hint('拖动零件移动 · 拖空白旋转 · 右键平移');root.append(b)
+        b.ondragend=()=>showGestures();root.append(b)
       }
     }
     if(!root.children.length)root.append(make('p',tab===1?'对话创建的自定义零件会保存在这里。':'没有匹配的零件。'))
@@ -128,11 +130,11 @@ function startEditor6(){
    $('focus6').disabled=!p;$('run6').disabled=waiting||!!pending;
    write('run6',preview?'返回编辑':'运行预览');
    if(preview)hint('仅显示绑定数据 · 退出运行预览后继续编辑');
-   else hint('拖动零件移动 · 拖空白旋转 · 右键平移');
+   else showGestures();
    inspector();shelf();view.sync(shown,id,!!pending,preview)
  }
- $('focus6').onclick=()=>view.fit(pending?.id||sel);$('iso6').onclick=()=>view.pose(false);$('top6').onclick=()=>view.pose(true);
- $('fit6').onclick=()=>view.fit();$('plus6').onclick=()=>view.zoomBy(1.25);$('minus6').onclick=()=>view.zoomBy(.8);
+ $('focus6').onclick=()=>view.fit(pending?.id||sel,true);$('iso6').onclick=()=>view.pose(false,true);$('top6').onclick=()=>view.pose(true,true);
+ $('fit6').onclick=()=>view.fit(null,true);$('plus6').onclick=()=>view.zoomBy(1.25);$('minus6').onclick=()=>view.zoomBy(.8);
  $('send6').onsubmit=async e=>{
    e.preventDefault();if(!guard())return;
    const q=$('question6').value.trim();if(!q)return;
@@ -186,7 +188,7 @@ function startEditor6(){
        const b=rows.find(r=>r.name===o.bind.device),c=channels[b?.channel]?.device;
        const index=c?.points.findIndex(r=>r.name===o.bind.point)??-1;
        const value=index>=0?current5(b,index):null;
-       const item=action('',()=>{select(o.id);view.fit(o.id)},'tele6');
+       const item=action('',()=>{select(o.id);view.fit(o.id,true)},'tele6');
        item.append(make('span',o.n+' · '+o.bind.point),make('b',value==null?'—':number5(value,c.points[index]),value==null?'q2':'q0'),make('small',index<0?'未匹配':status[b.state]+'　'+(b.latest?stamp(b.latest.time):'')));box.append(item)
      }
      box.append(action('打开实时监控',()=>go('watch'),'link'))

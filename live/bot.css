@@ -1,0 +1,187 @@
+/* OrangeBee assistant: lightweight desktop shell and a mobile drawer. */
+#bot{--ink:#202925;--sub:#69736f;--line:#e1e5e1;--green:#146451;--soft:#edf4f0;--hot:#b64313;--status:#c15018;--width:774px;
+ width:100%;height:100vh;height:100dvh;display:grid;grid-template-columns:242px minmax(0,1fr);background:#fff;color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;isolation:isolate}
+#bot[hidden],#bot [hidden]{display:none!important}
+#bot :is(h1,h2,p){margin:0}
+#bot button,#bot input,#bot textarea{font:inherit;color:inherit;line-height:1.45;letter-spacing:inherit}
+#bot button,#bot a,#bot summary{cursor:pointer;text-decoration:none;color:inherit}
+#bot button,#bot a{background:none;border:0;border-radius:8px;display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:8px 12px}
+#bot button:not(:disabled):hover,#bot a:hover{background:#edf1ee}
+#bot button:disabled{opacity:.4;cursor:not-allowed}
+#bot :is(button,input,summary,a,textarea):focus-visible{outline:2px solid #308572;outline-offset:2px}
+#bot .obIcon{display:inline-block;flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#obRail{min-height:0;background:#f6f7f5;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:0 15px 12px}
+#bot .obBrand{display:flex;align-items:center;gap:9px;min-height:72px;padding:0 10px}
+#bot .obBrand b{font-size:19px;letter-spacing:.02em}
+#bot .obBrand img{width:31px;height:34px;object-fit:contain}
+#bot #obRail :is(button,a){display:flex;width:100%;justify-content:flex-start;gap:13px;color:#414c47;padding:11px 14px;line-height:20px;white-space:nowrap;margin-block:1px}
+#bot #obRail :is(button,a):hover{background:#e9ece8;color:#193f35}
+#bot #obRail .obCurrent{color:#135947;background:#e2ece6;font-weight:600}
+#bot #obRail #obClear{color:#204b40;font-weight:600;background:#fff;border:1px solid #d6dcd7;box-shadow:0 1px 2px #122f2410;margin:11px 0 0;border-radius:9px}
+#bot #obRail #obClear:hover{border-color:#94aba0}
+#bot .obCap{font-size:12px;color:#737d78;margin:28px 14px 7px}
+#bot .obGrow{flex:1;min-height:32px}
+#obTools{padding-top:10px;border-top:1px solid #dce1dc}
+#bot .obStatus{display:flex;align-items:center;color:#6c7770;font-size:12px;padding:18px 11px 5px;gap:9px}
+#bot .obStatus i{height:7px;width:7px;border-radius:50%;background:#448b69}
+#bot[data-mode=demo] .obStatus i{background:#ce652f}
+#bot .obStage{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;position:relative}
+#bot .obHead{height:66px;padding:0 34px;border-bottom:1px solid #eceeeb;flex:none;display:flex;align-items:center;gap:12px}
+#bot h1{font-size:17px;line-height:1.4;letter-spacing:0}
+#bot #obEnv{font-size:12px;color:#52635b;border:1px solid #dde5df;border-radius:5px;padding:1px 7px;line-height:20px}
+#bot[data-mode=demo] #obEnv{background:#fff6eb;color:#965022;border-color:#f2e3cd}
+#bot .obActions{margin-left:auto}
+#bot #obClock{color:#48574f;border:1px solid var(--line);padding:7px 12px;font-size:13px}
+#bot #obMenu,#bot #obRail #obHide{display:none}
+#obNotice{padding:8px 18px;font-size:13px;background:#fff5e6;color:#814611;text-align:center}
+#obFeed{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#ccd5cf transparent;overflow-anchor:none;overscroll-behavior:contain;padding:0 max(26px,calc((100% - var(--width))/2)) 16px}
+#obFeed:focus-visible{outline:1px solid #9ab8ab}
+#bot .obMsg{display:flex;gap:14px;align-items:flex-start;margin:29px 0 22px;overflow-wrap:anywhere;scroll-margin-top:16px}
+#bot .obMsg:first-child{margin-top:clamp(22px,4.6vh,60px)}
+#bot .obFace{width:35px;height:35px;flex:none;display:grid;place-items:center;background:#fff;box-shadow:0 1px 4px #162c1e0b;border:1px solid var(--line);border-radius:10px}
+#bot .obFace img{width:28px;height:28px;object-fit:contain}
+#bot .obBody{flex:1;min-width:0}
+#bot .obBy{display:flex;align-items:center;gap:10px;min-height:34px;font-size:13px;color:var(--sub)}
+#bot .obBy b{color:var(--ink);font-size:15px}
+#bot .obBy em{font-size:12px;color:var(--green);font-style:normal}
+#bot .obBy span{font-size:12px;color:#707975}
+#bot .obText{font-size:16px;line-height:1.78;white-space:pre-wrap}
+#bot .obText p{margin-top:6px}
+#bot .obDaily .obText p:first-child{font-size:clamp(20px,1.9vw,25px);font-weight:650;line-height:1.5;margin-top:13px;letter-spacing:-.02em}
+#bot .obDaily .obText p+p{color:#525f58}
+#bot .obMine{display:flex;justify-content:flex-end;margin-top:24px}
+#bot .obMine p{font-size:16px;max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 17px;background:var(--soft);color:#1e4036;border-radius:16px 16px 4px 16px}
+#bot .obActive .obText:after{content:"";display:inline-block;width:6px;height:13px;background:var(--green)}
+#bot .obNext{margin-top:16px;font-size:15px;display:flex;gap:9px;align-items:baseline}
+#bot .obNext svg{color:var(--green);align-self:flex-start;margin-top:4px}
+#bot .obFoot{font-size:12px;color:var(--sub);display:block;margin-top:14px}
+#bot .obLink,#bot .obInline{color:var(--green);font-size:13px;font-weight:600;padding:8px 10px 8px 0;margin:5px 8px 0 0}
+#bot .obInline{padding:0 22px 15px}
+#bot .obCard{background:white;border-radius:13px;border:1px solid #d9e0db;box-shadow:0 3px 10px #1f372c05;overflow:hidden;margin-top:18px;font-size:14px}
+#bot .obCardHead{display:flex;align-items:center;gap:9px;border-bottom:1px solid #e7ebe7;padding:14px 22px}
+#bot .obCardHead svg{color:var(--green);width:20px;height:20px}
+#bot .obCardHead strong{font-size:15px}
+#bot .obCardHead small{margin-left:auto;text-align:right;color:var(--sub);font-size:13px}
+#bot .obMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:21px 23px 18px}
+#bot .obMetric{display:grid;gap:6px}
+#bot .obMetric+.obMetric{padding-left:20%;border-left:1px solid #e7ebe7}
+#bot .obMetric span{display:flex;align-items:center;color:#515f58;gap:8px;font-size:13px}
+#bot .obMetric i{display:block;width:9px;height:9px;border-radius:2px;background:var(--tone)}
+#bot .obMetric strong{display:block;font:600 31px/1.15 "Segoe UI",sans-serif;letter-spacing:-.8px}
+#bot .obMetric strong small{font:400 13px/1.2 "Microsoft YaHei UI",sans-serif;margin-left:7px;color:#69736f}
+#bot .ready{--tone:#1a715b}#bot .future{--tone:#92c5b3}#bot .short{--tone:#df7032}#bot .idle{--tone:#9ea7a1}
+#bot .short strong{color:var(--hot)}
+#bot .obUnits{display:flex;gap:3px;height:24px;margin:1px 23px 22px}
+#bot .obUnits i{flex:1;border-radius:2px;background:var(--tone)}
+#bot .obUnits .future{background:repeating-linear-gradient(125deg,#93c5b4,#93c5b4 4px,#b8dccc 4px,#b8dccc 7px)}
+#bot .obTry{display:flex;align-items:center;gap:9px;padding:13px 22px;border-top:1px solid #e6ebe7;background:#f8faf8;color:#49574e}
+#bot .obStep{display:flex;align-items:center;border:1px solid #d6ded7;background:white;border-radius:7px}
+#bot .obStep input{width:43px;background:none;min-width:0;text-align:center;font-weight:600;color:var(--ink);appearance:textfield;border:0;padding:5px 0}
+#bot .obStep input::-webkit-inner-spin-button,#bot .obStep input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#bot .obStep button{padding:8px;border-radius:6px;color:#42554a}
+#bot .obStep svg,#bot .obApply svg{width:16px;height:16px}
+#bot .obEstimate{font-size:13px;color:var(--green)}
+#bot .obTry .obApply{border:1px solid #bccfc4;color:#145c48;margin-left:auto;font-weight:600;background:white;padding:7px 14px}
+#bot .obTry .obApply:hover{background:#e5f2e9}
+#bot .obBasis{padding:0 22px;border-top:1px solid #e7ebe7}
+#bot .obBasis summary{list-style:none;display:flex;align-items:center;gap:5px;color:#58665e;padding:11px 0;font-size:13px}
+#bot .obBasis summary::-webkit-details-marker{display:none}
+#bot .obBasis summary svg{width:14px;height:14px}
+#bot .obBasis[open] summary svg{transform:rotate(90deg)}
+#bot .obBasis p{padding:0 0 14px;color:#526259;line-height:1.8}
+#bot .obFull{border:none;font-size:14px;padding:0}
+#bot .obListRow{padding:14px 22px}
+#bot .obListRow+.obListRow{border-top:1px solid var(--line)}
+#bot .obItem{display:flex;justify-content:space-between;gap:9px;font-size:15px}
+#bot .obItem span{color:var(--green)}
+#bot .obListRow small{color:var(--sub);font-size:13px}
+#bot .obTrack{background:#e8eee9;margin:10px 0 5px;height:7px;border-radius:3px;overflow:hidden}
+#bot .obTrack i{display:block;height:100%;background:#24755f}
+#bot .obDock{width:min(calc(100% - 52px),var(--width));margin:auto auto 0;flex:none;padding:8px 0 24px}
+#obSuggestions{display:flex;gap:8px;overflow:auto;scrollbar-width:none;margin-bottom:13px}
+#bot #obSuggestions button{font-size:13px;border:1px solid #dae2db;color:#394d41;border-radius:18px;white-space:nowrap;padding:7px 13px}
+#bot #obForm{padding:14px 15px 12px 18px;border:1px solid #cfd8d1;box-shadow:0 4px 16px #223b3210;border-radius:16px;background:#fff}
+#bot #obForm:focus-within{border-color:#57907c;box-shadow:0 0 0 2px #c7e0d452}
+#bot #obAsk{display:block;width:100%;background:transparent;border:0;outline:0;resize:none;min-height:32px;max-height:118px;font-size:16px;padding:0;margin:0}
+#obAsk::placeholder{color:#879089}
+#bot .obInputBar,#bot #obModeHint{display:flex;align-items:center;gap:6px;font-size:12px;color:#67776d}
+#bot #obModeHint svg{width:15px;height:15px}
+#bot #obModel{font-size:13px;color:var(--green);background:#edf4f1;gap:5px;padding:6px 9px}
+#bot #obModel .obIcon{width:14px;height:14px}
+#bot #obModel .obIcon:last-child{transform:rotate(90deg)}
+#bot #obGLM{border-top:1px solid var(--line);padding:15px 0}
+#bot #obGLM p,#bot #obModelState{font-size:13px}
+#bot #obKey{display:block;width:100%;margin-top:5px;border:1px solid #b7c9c1;border-radius:6px;padding:11px}
+#bot #obConnectError,#bot #obForget,#bot .obIncomplete{color:var(--hot);font-size:13px}
+#bot #obLocal{color:var(--green);border:1px solid #b7c9c1}
+#bot .obGenerating{font-size:14px;color:var(--sub)}
+#bot .obActive .obText:has(.obGenerating):after{display:none}
+#bot .obInputBar{flex-wrap:wrap}
+#bot .obInference{font-size:12px;color:var(--sub);margin-top:8px}
+#bot #obSend,#bot .obStrong{background:#145d4c;color:white;border:none;font-weight:600}
+#bot #obSend{margin-left:auto;width:35px;height:35px;border-radius:10px;justify-content:center;padding:0}
+#bot #obSend:not(:disabled):hover,#bot .obStrong:hover{background:#0e4438}
+#bot #obSend .obIcon{stroke-width:2.2;width:21px;height:21px}
+#bot .obCancel svg{fill:white}
+#bot.obBusy :is(.obTry,#obQueries,.obInline){opacity:.65;pointer-events:none}
+#bot dialog{margin:auto;width:min(440px,94vw);max-height:88dvh;border:1px solid var(--line);border-radius:13px;color:var(--ink);padding:25px;box-shadow:0 20px 80px #19292433;background:white}
+#bot dialog::backdrop{background:#112c2866}
+#bot dialog h2{font-size:20px}
+#bot dialog p{margin:13px 0;font-size:14px;line-height:1.65;color:#526560}
+#bot .obSwitch,#bot .obTime,#bot .obButtons{display:flex;align-items:center;gap:10px;margin-top:15px}
+#bot .obSwitch input{accent-color:var(--green);width:17px;height:17px}
+#bot .obTime input{padding:6px;border:1px solid var(--line);border-radius:4px;color:inherit}
+#bot .obButtons{justify-content:flex-end;margin-top:20px}
+#bot #obSaveError{color:var(--hot)}
+#obRecords details{padding:9px 0;border-top:1px solid var(--line)}
+#obRecords summary{font-weight:600;cursor:pointer}
+#bot .obFloor{max-width:620px;margin-top:12px}
+#bot .obFloor svg{display:block;width:100%;height:auto}
+#bot #counter .outline{fill:#ffd99b77;stroke:var(--status)}
+#bot #counterLabel,#bot #counter .lamp{fill:var(--status)}
+#bot #counter .exclaim{display:block}
+#bot #counter .checkmark,#bot #counter .beam,#bot #counter .pulse{display:none}
+@media(max-width:900px){
+ #bot{display:block}
+ #bot #obRail{display:none;position:absolute;inset:0 auto 0 0;width:min(280px,88vw);z-index:4;box-shadow:5px 0 18px #142e2610}
+ #bot.obShow #obRail{display:flex}
+ #obShade{position:fixed;inset:0;z-index:3;background:#20292640}
+ #bot #obMenu,#bot #obRail #obHide{display:flex;padding:7px;width:auto}
+ #bot #obRail #obHide{margin-left:auto}
+ #bot .obHead{padding:0 15px;gap:8px}
+}
+@media(max-width:610px){
+ #bot .obHead{height:56px;gap:7px;padding:0 10px}
+ #bot h1{font-size:16px}
+ #bot #obClock{padding:6px 8px;font-size:12px;gap:4px}
+ #bot #obEnv{font-size:11px;padding:0 5px}
+ #obFeed{padding:0 15px 10px}
+ #bot .obMsg{display:block;position:relative;margin:17px 0}
+ #bot .obMsg:first-child{margin-top:16px}
+ #bot .obFace{position:absolute;width:29px;height:29px}
+ #bot .obFace img{width:23px;height:23px}
+ #bot .obBy{padding-left:39px;min-height:29px;gap:8px;font-size:12px}
+ #bot .obDaily .obText p:first-child{font-size:19px;margin-top:10px}
+ #bot .obText,#bot .obMine p,#bot .obNext{font-size:15px;line-height:1.65}
+ #bot .obCard{margin-top:13px}
+ #bot .obCardHead{padding:11px 13px;gap:6px}
+ #bot .obCardHead strong{font-size:14px}
+ #bot .obCardHead small{font-size:12px}
+ #bot .obMetrics{padding:15px 12px}
+ #bot .obMetric+.obMetric{padding-left:12%}
+ #bot .obMetric span{font-size:12px;gap:4px}
+ #bot .obMetric strong{font-size:25px}
+ #bot .obUnits{margin:0 12px 16px;height:20px;gap:2px}
+ #bot .obTry{padding:10px 12px;gap:7px;flex-wrap:wrap;font-size:13px}
+ #bot .obTry .obApply{padding:7px 10px;gap:5px}
+ #bot .obEstimate:not(:empty){order:5;flex-basis:100%}
+ #bot .obListRow{padding:12px}
+ #bot .obBasis{padding:0 12px}
+ #bot .obBasis summary{padding:9px 0}
+ #bot .obDock{width:calc(100% - 26px);padding:6px 0 max(12px,env(safe-area-inset-bottom))}
+ #bot #obSuggestions{margin-bottom:9px;gap:6px}
+ #bot #obSuggestions button{font-size:12px;padding:7px 10px}
+ #bot #obForm{padding:12px;border-radius:13px}
+ #bot #obAsk{min-height:30px}
+ #bot #obSend{width:33px;height:33px}
+}

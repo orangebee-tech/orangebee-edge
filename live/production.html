@@ -1,0 +1,44 @@
+<div id="production10">
+ <div class="sheet">
+  <div class="row"><h2>OrangeBee View　<span id="source10"></span></h2>
+   <button id="brief10">交班摘要</button><button id="create10" class="primary">＋ 新建计划</button></div>
+  <div id="lines10"></div>
+ </div>
+ <div class="pair5">
+  <div class="sheet">
+   <div class="row"><h2 id="evidenceTitle10">计数依据</h2><button class="link" id="trend10">原始趋势 →</button></div>
+   <div id="evidence10"></div>
+  </div>
+  <div class="sheet">
+   <div class="row"><h2>待跟进</h2><button class="link" id="alerts10">全部报警 →</button></div>
+   <div id="queue10"></div>
+  </div>
+ </div>
+ <p class="hint5">各计划按独立计数器展示，不跨工序累加。设备断线不能证明停产。交付与加班决策还需核对订单、库存和剩余产能。</p>
+</div>
+<dialog id="plan10" aria-labelledby="planTitle10">
+ <div class="row"><h2 id="planTitle10">新建生产计划</h2><button data-close type="button">取消</button></div>
+ <form id="form10">
+  <label>产线 / 批次名称<input id="label10" required maxlength="32" placeholder="例如 焊装一线 · 早班"></label>
+  <label>独立的下线累计计数器<select id="binding10" required></select></label>
+  <div class="fields10">
+   <label>本批目标数量<input id="target10" type="number" min="1" max="100000000" required></label>
+   <label>计划节拍（秒 / 件）<input id="cycle10" type="number" min="1" max="86400" required></label>
+  </div>
+  <p id="input10"></p>
+  <label class="approval10"><input id="confirmed10" type="checkbox" required>已核对计数来源及计划。以提交时的最新有效读数为基准。</label>
+  <small>每个采集组一次跟踪一个计划。现场工程自动保存计数基准，重启后需核对。临时测试台退出即清空。</small>
+  <p id="issue10" role="alert"></p>
+  <button class="primary" type="submit">开始跟踪</button>
+ </form>
+</dialog>
+<dialog id="resumeBox10" aria-labelledby="resumeTitle10">
+ <h2 id="resumeTitle10">复核跨班计数</h2><p id="resumeLabel10"></p>
+ <p>请对照班组台账，确认中断期间计数未清零、回绕或换表。确认后沿用起始计数，计划时间包括中断时长。无法确认时请导出记录并重建计划。</p>
+ <div class="actions"><button data-close>取消</button><button id="resume10" class="primary">已核对，继续计数</button></div>
+</dialog>
+<dialog id="endBox10" aria-labelledby="endTitle10">
+ <h2 id="endTitle10">结束跟踪</h2><p id="endLabel10"></p>
+ <p>结束后清除本计划的计数基准，采集与报警继续运行。需要留存请先导出交班摘要。</p>
+ <div class="actions"><button data-close>取消</button><button id="end10" class="primary">结束此计划</button></div>
+</dialog>
