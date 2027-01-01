@@ -654,6 +654,7 @@ pub fn dispatch(app: &App, url: &str, v: &Value) -> R<Value> {
         "/project/propose" => return crate::proposal::extract(app, v),
         "/project/protocol-file" => return crate::protocol_file::open(v),
         "/project/protocol-test" => return crate::protocol_test::run(v),
+        "/project/market-read" => return crate::market::read(v),
         "/project/preview" => {
             let (p, mut out) = prepare(app, v)?;
             out["config"] = p;

@@ -122,7 +122,7 @@ def sources():
 def pack(root):
     root.mkdir(parents=True,exist_ok=True)
     win=root/"Windows";win.mkdir()
-    for f in ["Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","THREE-LICENSE.txt","openui/OPENUI-LICENSE.txt","FIELD.md","QUICKSTART.txt","DESIGN-SYSTEM.md",
+    for f in ["Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","THREE-LICENSE.txt","openui/OPENUI-LICENSE.txt","FIELD.md","QUICKSTART.txt","DESIGN-SYSTEM.md",
               "PROTOCOL-IMPORT.md","pdfjs/LICENSE"]:
         copy(live/f,win/f)
     for name in ("assembly.json","interfaces-preview.json","roster.json",
@@ -132,6 +132,7 @@ def pack(root):
     copy(repo/"target/OrangeBee-Components.html",win/"UI-GUIDE.html")
     copy(repo/"LICENSE",win/"LICENSE")
     copy(repo/"CHANGELOG.md",win/"CHANGELOG.md")
+    copy(repo/"RELEASE_NOTES.md",win/"RELEASE_NOTES.md")
     copy(live/"target/release/orangebee-live.exe",win/"OrangeBee.exe")
     copy(live/"target/release/examples/history.exe",win/"OrangeBeeHistory.exe")
     template(win/"examples")

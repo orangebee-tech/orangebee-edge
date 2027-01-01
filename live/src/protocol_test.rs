@@ -15,7 +15,7 @@ use std::{
     time::Instant,
 };
 
-fn pair() -> R<(TcpStream, TcpStream)> {
+pub(super) fn pair() -> R<(TcpStream, TcpStream)> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|_| "无法启动本机回放端口")?;
     let addr = listener.local_addr().map_err(|_| "无法分配本机地址")?;
     let a = TcpStream::connect_timeout(&addr, WAIT).map_err(|_| "无法建立本机试读连接")?;
@@ -302,6 +302,8 @@ fn capture(v: &Value, rows: &[Value], fc: u8, sta: u8, rtu: bool) -> R<Value> {
 pub fn run(v: &Value) -> R<Value> {
     let trial = v["trial"] == true;
     let rtu = match v["protocol"].as_str() {
+        Some("gb-modbus" | "gb-ft12" | "gb-mbus") => return crate::national::run(v),
+        Some("sl651") => return crate::sl651::run(v),
         Some("modbus-tcp") => false,
         Some("modbus-rtu") => true,
         Some("tcp-frame") => {
@@ -335,7 +337,7 @@ pub fn run(v: &Value) -> R<Value> {
             }
             return Ok(result);
         }
-        _ => return Err("离线调试仅支持 Modbus TCP、Modbus RTU 和 TCP 定长帧".into()),
+        _ => return Err("离线调试支持 Modbus、远动 101、水文 SL 651 和 TCP 定长帧".into()),
     };
     if rtu && trial {
         return Err("RTU 可离线验证报文与 CRC，串口试读需在现场工作区单独确认".into());

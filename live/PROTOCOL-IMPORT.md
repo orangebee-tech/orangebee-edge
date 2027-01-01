@@ -1,8 +1,10 @@
 # 从厂家资料到第一条可信读数
 
-OrangeBee Edge · 0.10.0-pilot.9 · 设备接入 → 添加设备
+OrangeBee Edge · 0.10.0-pilot.9.market.2 · 设备接入 → 添加设备
 
 先上传脱敏资料，查看生成的协议能否还原已知读数。对照仪表核实地址、量纲和时间后，再决定是否把数据用于生产判断。上传文件、生成协议、确认设备工程和启动采集是分开的操作。
+
+也可打开[设备接入 → 协议市场](PROTOCOL-MARKET.md)，先选择设备类型和标准版本。报文核对与生成可部署工程的适用范围不同。
 
 ## 立即试用
 
@@ -18,7 +20,7 @@ OrangeBee Edge · 0.10.0-pilot.9 · 设备接入 → 添加设备
 
 | 资料 | 要求 |
 | --- | --- |
-| PDF | 可选中文字的手册，最多 6 MiB、120 页、60 万个提取字符。仅含图片的扫描件请先转成可搜索的 PDF 或表格。 |
+| PDF | 可选中文字的手册，最多 6 MiB、60 万个提取字符。120 页以内整份读取，更长的文档可选单页。仅含图片的扫描件请先转成可搜索的 PDF 或表格。 |
 | Word | 单层表格或段落的 .docx，最多 6 MiB，正文 XML 最多 8 MiB。有修订、复杂域、嵌入对象时请先导出纯文本。 |
 | Excel | .xlsx，最多 6 MiB，解压总量最多 32 MiB。选择单个工作表，单元格使用文本或数值。仅含公式的单元格须先转成值。 |
 | CSV、TSV、TXT、MD、LOG | 最多 1 MiB。使用 UTF-8、带标记的 UTF-16 或 GB18030。可用逗号、制表符、竖线或规则空白分列。日志需要有字段和逐帧对照值。 |
@@ -72,6 +74,83 @@ total,累计计数,40206,u32,ABCD,件,1,累计计数器,00000000,0,0
 示例应得到 3 个字段、6 帧通过、3 种异常帧被拒绝。可粘贴新报文单独解码。上传[故意错误的验收帧](examples/bad-holdout.json)应显示第 6 帧扭矩不符并拦截应用。通过后可下载 Rust 解码器及其回放测试。平台运行时读取结构化定义，上传的文件不会作为程序执行。
 
 此驱动由采集程序连接到指定服务端，每次连接只接收一帧，不发送设备指令，周期至少 500 ms。需要主动发命令、登录握手、长连接多帧或可变长度报文的设备，需另行适配。
+
+## 国标设备报文验证版
+
+适用于 `0.10.0-pilot.9.gb.1`。在「设备接入 → 添加设备」里选择「国标与水利设备示例」，或者上传已脱敏的手册片段与报文。解析、比对和回放均在本机完成，无需模型密钥。识别范围限于下列结构。只读样本不会触发串口连接、站点访问或工程部署。
+
+| 可以先试的设备 | 资料与结果 | 支持边界 |
+| --- | --- | --- |
+| [超声波液位传感器](examples/gb-level-rtu.txt) | [聚英电子手册](https://www.juyingele.com/product/70.html) · 两个测距值 754、751 mm，温度 30.0 ℃ | 手册给出的测距未换算成水位。基准高度与安装偏距需单独核对。 |
+| [双路开关](examples/gb-contact-rtu.txt) | [亿佰特示例](https://allnewsemi.com.cn/uploadfile/202407/151ba4905e22ef9.pdf#page=17) · 功能 01 和 02，输出、输入均为 0 与 1 | 仅说明位状态，工艺含义须按触点接线和常开常闭定义判断。 |
+| [D1000M 模拟量变送器](examples/gb-transmitter-rtu.txt) | [OMEGA 手册](https://assets.omega.com/l-omega/manuals/manualpdf/M5019.pdf#page=10) · 两条公开示例换算为原码 5207、32768 | 只对明确配置的测点限制 1–65534。缺少通道量程，保留原码。 |
+| [泵站采集柜](examples/gb-pump-tcp.txt) | 合成 TCP 读数 · 10 个输入、压力、累计水量和瞬时流量 | 实验点表及倍率不能套用到现场。 |
+| [双计数水表](examples/gb-meter-fixed.txt) 与 [多记录水表](examples/gb-meter-variable.txt) | [M-Bus 示例](https://m-bus.com/documentation-wired/06-application-layer) · 当前示值、历史示值、最大流量、指定费率的能量记录 | 有线明文从站响应，按记录顺序比对。不推算用水量。 |
+| [远动累计量](examples/gb-remote-count.txt) 与 [测控站](examples/gb-remote-station.txt) | [倍福资料](https://infosys.beckhoff.com/content/1033/ts650x_tcplc_iec60870-5-10x/11700014987.html) · 对象 12417 读出累计计数 5850。测控站为合成帧。 | 需核对 101 地址宽度，无物理倍率时只显示原值。 |
+| [远动校验异常](examples/gb-remote-bad.txt) | [倍福公开示例原帧](https://download.beckhoff.com/download/document/automation/twincat2/TS650x_tcplc_iec60870-5-10x_EN.pdf#page=24) · 校验字节 85H，按数据区复算 86H | 保留原始字节，拦截下载。不能据此判断实际设备故障。 |
+| [M21F 雨量水位计](examples/sl651-m21f.txt) | [辰迈公开报文](https://www.gongkong.com/article/202007/90322.html) · 当前降水量 13.0 mm、五分钟雨量 4.0 mm、水位 0.550 m、电压 12.68 V | 行业标准 SL/T 651。公开样本清零口令后重算校验，验收帧为合成数据。 |
+
+### 用自己的文件复测
+
+1. 保持主机请求与响应严格按采集顺序配对。RTU 响应不含起始地址，不能靠 CRC 判断同站同长度的两次读取有无对错。TCP 还会核对事务号、协议号和长度。只给响应无法还原 Modbus 读区。
+2. 每条 HEX 报文单独占一行。可用“请求 / 响应”“主机 / 从机”“发送码 / 返回码”“TX / RX”“Command / Response”。两行原始 HEX 也能作为一组输入。远动和水表只提供上行报文。不要把多个协议、多个站点或多套设备配置拼在一起。
+3. 传感器手册有明确的 16 位只读表、类型和单位时，可自动提取单寄存器定义。否则用“测点”行补充报文中的十进制零基地址或 0x 地址、名称、类型、小数位和单位。支持 `bit`、`u16`、`i16`、`u32`、`i32`、`f32` 和后三类的 `cdab` 双字交换形式。整数除以 10 的指定次方，位和浮点值不缩放。可选的“原码范围”一行按地址、含端点下限、含端点上限填写，限 16 位整数，先判原码再换算。范围只取自已确认的厂家定义。
+4. “参照”行按地址递增给出，水表按记录顺序，多个读数以逗号分隔。数值精确比对十进制文本，提供单位时还要核对单位。没有参照的输入只生成草案。校验错误、异常品质、明显量纲错误或厂家越界码都会阻断正常输出。
+5. 在样本末尾另给“验收请求”及对应“响应”，或“验收报文”。验收数据不能重写定义、换站、增加地址组或仅重复读数。也可用页面的「用另一组报文验收」。单次 1–40 组报文、最多 16 个配置组、512 项读数。
+6. 选择「本机回放」后，在本机临时 TCP 字节流中拆分并连续传送两次响应，验证读帧边界。RTU 的串口间隔、RS-485 电气质量和水表总线供电未覆盖。导出的源码含测站和样本，调试记录可含测点地址与原始数据字节。请脱敏后分享。
+7. 对于可完整映射的 Modbus 点表，原有采集器将独立重建读取请求、解析返回并核对参照。每组最多 125 位或 125 个寄存器，未明确定义的 03、04 寄存器不会带入工程。勾选已复核内容后可预览和单独导出。工程保留每组第一个样本。现场使用前还需验证设备地址、帧配对、串口参数、负载和量程。试验入口禁止直接部署到现场。
+
+示例取自上表变送器。同一通道第二条报文只用于验收。
+
+```text
+协议：GB/T 19582.2-2008
+请求：01 04 00 00 00 01 31 CA
+响应：01 04 02 14 57 F7 CE
+测点：0,模拟输入,u16,0,原码
+原码范围：0,1,65534
+参照：5207 原码
+验收请求：01 04 00 00 00 01 31 CA
+响应：01 04 02 80 00 D8 F0
+参照：32768 原码
+```
+
+### 依据和范围
+
+- [GB/T 19582.1-2008](https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D76E7BD3A7E05397BE0A0AB82A)、[串行链路](https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=71F772D7784FD3A7E05397BE0A0AB82A)、[TCP/IP](https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D76D88D3A7E05397BE0A0AB82A)。已有采集器支持 01–04，本版增加从收发报文提取定义、生成解码器和点表复核。按[Modbus 组织应用层规范](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf#page=12)检查位序、末字节填充和寄存器。解码器一次最多 128 位或 125 个寄存器。RTU 站号 1–247，TCP 另支持 255。不接收广播、写请求或 ASCII 变体。
+- [GB/T 36243-2018](https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D82B93D3A7E05397BE0A0AB82A)等同采用 [ISO 22158:2011](https://www.iso.org/standard/44291.html)，其[目录第 6.2 节](https://cdn.standards.iteh.ai/samples/44291/2bfddac419394a46ae13fe42d7177476/ISO-22158-2011.pdf#page=3)涵盖 C 型可寻址水表的 M-Bus 接口。实现只按 [M-Bus 链路](https://m-bus.com/documentation-wired/05-data-link-layer)、[应用示例](https://m-bus.com/documentation-wired/06-application-layer)和[编码表](https://m-bus.com/documentation-wired/08-appendix)验证有线单帧 RSP_UD。固定 73H 小端双计数、可变 72H 小端整数或 BCD，最多一层 DIFE、32 条记录。核对表号、厂家与版本（若有）、介质、状态和记录布局。拒绝混表、异常状态、多报文、未知 VIF、非零签名等。不含无线、加密、唤醒、寻址和抄表轮询。
+- [GB/T 18657.1-2002](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=0B2552FFD8C32703E4109A8FB0B13F3C)对应传输帧格式，本版只用 FT1.2 可变长帧。上层按[远动 101 行业规范条目](https://std.samr.gov.cn/hb/search/stdHBDetailedCNF?id=3DF72477AB2CA558E06397BE0A0A2824)和[厂家示例](https://infosys.beckhoff.com/content/1033/ts650x_tcplc_iec60870-5-10x/11700014987.html)区分，只读解析非平衡从站 08H、28H 的无时标类型 1、3、11、13、15，最多 64 个对象。支持顺序与非顺序地址，拒绝无效、替代、封锁、溢出等异常品质。文件可指定“地址宽度：2,1,2,2”，依次表示链路、传送原因、公共地址和信息对象的字节数。没有定义时只列候选，需手册确认。未实现完整 101 会话、总召、遥控和 104。
+- [SL/T 651-2014](https://std.samr.gov.cn/hb/search/stdHBDetailedCNF?id=8B1827F24E36BB19E05397BE0A0AB44A)属于水利行业标准。本版补充 1A–1E、21–25、29–31、37 共 20 个要素标识。22H 有[水利资料](https://dbba.sacinfo.org.cn/portal/download/7e8c57945b176c2fb221baf261b97c1d430866510a6e9c8471d2ecd172eb8600#page=27)与 M21F 公开报文，其他新增码只做合成测试，名称与精度参考[公开征求意见资料](https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20231127/ebja/01-%E6%B0%B4%E6%96%87%E7%9B%91%E6%B5%8B%E6%95%B0%E6%8D%AE%E9%80%9A%E4%BF%A1%E8%A7%84%E7%BA%A6SL651-2014.pdf)，须按适用规约版本和现场手册确认。未知厂家定义继续拦截。
+
+### 工程复现
+
+在 `live` 目录执行，使用本机构建的可执行程序，准备好 Node、Python 3.10 及以上和 Rust 编译器。Windows 环境的路径示例可替换为本机路径。
+
+```text
+node --test qa/national.test.cjs qa/sl651.test.cjs
+python -X utf8 qa/check_national.py target/release/orangebee-live.exe ../../review-national
+python -X utf8 qa/check_sl651.py target/release/orangebee-live.exe ../../review-water
+python -X utf8 qa/check_protocol.py target/release/orangebee-live.exe ../../review-prior.json ephemeral
+```
+
+脚本启动独立空白工程和临时本机模拟工程，抽取首批报文、生成并编译 Rust，再给出预留报文，检查数值、单位、异常拦截以及源码是否完全一致。模拟采集仅向新建的临时工程部署 `sample://` 连接，端口由系统临时分配，验证后自动停采并关闭。`OB_LAB_SLOT=ephemeral` 用于隔离验收，同一模拟目录重启时按 `.lab-ports-v1` 重新绑定原来的三个回环端口。端口冲突或记录损坏均停止启动。长期使用的模拟工程请使用固定模拟槽位。
+
+## 水文上行报文试验版
+
+适用于水文试验分支及本次国标验证版。已发布的 `0.10.0-pilot.9` 尚不含这项功能。核心使用 Rust 和本地确定性规则，无需调用云端模型。
+
+**从样本生成。** 进入「设备接入 → 添加设备」，点「水文遥测 SL 651」，或上传[水位样例](examples/sl651-level.txt)。第一帧来自[厂家公布的雷达水位计报文](https://www.xmsiyb.com/m/view.php?aid=2969)，参照为水位 1.234 m 与电压 12.30 V。第二帧是另行构造的留出样本，交换了要素顺序。两者均为历史或测试数据。点「本机 TCP 试读」，程序会在同一回环连接收取两帧，核对边界。若只给一帧，则发送同一帧两次，不能视为两次独立测量。
+
+**从说明表提取。** 文字版 PDF 超过 120 页时，可选择单页读取，文件大小上限仍为 6 MiB。以[湖南省水利厅小型水库技术指南](https://slt.hunan.gov.cn/slt/xxgk/tzgg/202111/21180981/files/b71c9c1459a8481ab4080b492d61904f.pdf#page=106)的 PDF 第 106 页为例，第一张表提供 33H 水库站的水位和电压格式，标识为 39 1A 与 38 12。表中长度、站号和校验未构成有效上行报文。导入只会生成字段约束，不输出表内示意读数。可将[合成报文和对照值](examples/sl651-table-check.txt)粘贴到补充区。真实报文的报种、站型、字段与精度均需匹配，测站以独立报文为准。仅支持能提取清晰首列、帧头与 CRC 行的单页说明表。跨页或多级结构需先整理资料。
+
+**有明确扩展字段时。** 查看[合成温度定义](examples/sl651-custom.txt)如何把两个十六进制字节、名称、单位和 BCD 类型写入“扩展定义”行。扩展码仅接受 7A 或 C0–EF，需给出定义字节，不得改写标准要素。仅凭一帧难以推断量纲、比例、负数约定和校正。资料缺失时保留未识别状态。在[流量站样本](examples/sl651-unknown.txt)中，3C、C1、C9、7A、CA 都不按默认字典解释，其中 3C 与厂家实际安装用途有关。该样本来自[水测家加报示例](https://www.scj-water.com/index.php/tuiguang/211.html)，已将口令清零并重算 CRC；原始校验为 2005。状态字只给 HEX，不推断具体设备故障。
+
+### 文件与校验
+
+- 每个上行帧在单独一行，用“报文：”或“验收报文：”标记，也可直接填写连续或以空格分组的十六进制。紧随其后的参照行按“水位：1.234 m”“电压：12.30 V”或“参照 39：1.234 m”填写，单位和小数值逐一比对。每次 1–40 帧，每帧最多 32 个要素。同一文件限定同一中心站、测站、站型、报种与要素结构。留出帧不得重复其他帧的工况，且不参与生成。支持[合成雨量、水位与电压](examples/sl651-rain.txt)。
+- 字段由首帧标识和定义字节确定，按标识匹配而非固定偏移。此版识别常用 HEX 30H、32H、33H 单包上行。日期按 2000–2099 解读，时间按测站原值保留。兼容厂家示例中的中心地址 00，现场需核实。只解析 5 字节 BCD 站号，量纲和精度限本版支持的组合。缺测、非法编码、错误 CRC、字段冲突和核对不符都会阻止导出完整解码器。未提供参照时只标为草案。
+- 「下载 Rust 解码器」输出无第三方依赖的源码，调用 `decode` 处理一条完整报文，调用 `receive` 从字节流读取一条。外层需要管理超时、丢包和重连。输出按要素标识排序。源码内回放样本口令清零并重算 CRC，仍包含站号和读数。用 `rustc --edition=2021 --test sl651_decoder.rs -o replay` 编译测试程序，或用 `rustc --edition=2021 --crate-type lib sl651_decoder.rs` 编译库。上传前请脱敏，字段结果不要用于控制。程序不会编译、执行上传文件。
+- 开发验收可用 `node --test qa/sl651.test.cjs` 和 `python qa/check_sl651.py <本机可执行文件> <空输出目录>`。后者真正启动隔离服务、读取协议、导出后编译 Rust，再送入未参与生成的报文。程序内置回放仅检查一致性，独立留出测试另外执行。
+- 依据[国家标准 GB/T 41368-2022](https://std.samr.gov.cn/gb/search/gbDetailed?id=DAB8B40046DF896BE05397BE0A0A0B32)区分系统技术规范与[行业标准 SL/T 651-2014](https://std.samr.gov.cn/hb/search/stdHBDetailedCNF?id=8B1827F24E36BB19E05397BE0A0AB44A)。本试验未验证 SL/T 427、ASCII、本地扩展的全部功能码、分包图像、中心站应答、实时入库、现场认证和断线重连。没有接管现场设备，也不代表通过标准符合性检测。
 
 ## 保存与现场使用
 

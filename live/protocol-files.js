@@ -165,11 +165,291 @@ const obProtocolFiles=(()=>{
     })})),source+' · 数据行',1)]
  }
 
+
+ // A log or an extracted table with the SL/T 651 HEX envelope. The first
+ // message fixes the schema. Explicitly labelled references are never training data.
+
+ // Tab-separated first columns emitted by the built-in PDF/Word extractor.
+ // A specification is never a captured observation, even if it has a valid CRC.
+ function hydroTables(doc,source){
+   if(!/(?:^|\n)\s*7e[ \t]*7e\t\s*(?:帧头|报头)/i.test(doc) ||
+      !/F1[ \t]*F1/i.test(doc)||!/F0[ \t]*F0/i.test(doc))return null;
+   const complete=[];
+   let unfinished=0;
+   for(const [p,page] of doc.split('\f').entries()){
+     let table=null;
+     for(const [j,line]of page.split('\n').entries()){
+       const cols=line.trim().split('\t');
+       if(cols.length<2)continue;
+       const data=cols[0].replace(/\s/g,'').toUpperCase(),name=cols[1].trim();
+       if(!/^(?:[A-F0-9]{2})+$/.test(data))continue;
+       if(data==='7E7E'&&/^(帧头|报头)/.test(name)){
+            if(table)unfinished++;
+            table={line:j+1,raw:''}
+       }
+       if(!table)continue;
+       table.raw+=data;
+       if(table.raw.length>8224)throw Error('说明表的字节列超出范围，请截取单张完整表格。');
+       if(/^CRC(?:16)?|^校验码/i.test(name)){
+         if(/^(?:30|32|33)$/.test(table.raw.slice(20,22))&&table.raw.slice(22,23)==='0'){
+           complete.push({kind:'sl651',where:source+(doc.includes('\f')?' · 第 '+(p+1)+' 页':''),at:table.line,
+             frames:[],extensions:[],layout:table,ignored:0});
+         }else unfinished++;
+         table=null
+       }
+     }
+     if(table)unfinished++
+   }
+   if(!complete.length)throw Error('已识别水文说明表，请选择从 7E 7E 帧头到 CRC 校验码的完整上行表格。');
+   for(const item of complete)item.unfinished=unfinished;
+   return complete
+ }
+ function hydroFile(doc,where){
+   doc=doc.replace(/[\u00a0\u202f\u2007\u3000]/g,' ');
+   const family=/SL\s*(?:\/\s*T\s*)?651(?!\d)/i;
+   const hasName=family.test(doc);
+   const envelope=/(?:^|\n)\s*(?:(?:验收报文|上行报文|原始报文|报文|接收数据|RX|HEX|样本)\s*[:：=]\s*)?7e[ \t]*7e(?:[ \t]*[a-f0-9]){22}/i;
+   const declared=doc.match(/^\s*(?:通信协议|协议类型|协议|protocol)[ \t]*[:：=][ \t]*([^\n]+)/im)?.[1]?.trim();
+   if(declared&&!family.test(declared))return null;
+   if(!hasName&&(!envelope.test(doc)||/^(?:帧头|字段定义|寄存器表|header)\s*[:：=]/im.test(doc)))return null;
+   if(/SL\s*(?:\/\s*T\s*)?651\s*[-—–－]\s*(?!2014\b)\d{4}/i.test(doc))throw Error('本次仅验证 SL/T 651-2014。请先核对协议年份。');
+   const names=new Map(Object.entries({'水位':'39','实时水位':'39','河道水位':'39','瞬时河道水位':'39','电压':'38','供电电压':'38','电源电压':'38','当前降水量':'20',"1小时降水量":"1A","2小时降水量":"1B","3小时降水量":"1C","6小时降水量":"1D","12小时降水量":"1E","1分钟雨量":"21","5分钟雨量":"22","10分钟雨量":"23","30分钟雨量":"24","暴雨量":"25","取排水口流量 2":"29","取排水口流量 3":"2A","取排水口流量 4":"2B","取排水口流量 5":"2C","取排水口流量 6":"2D","取排水口流量 7":"2E","取排水口流量 8":"2F","总出库流量":"30","输水流量":"31","当前瞬时流速":"37","当前雨量":"20","日雨量":"1F","五分钟雨量":"22","5分钟时段累计降水量":"22","5分钟时段降水量":"22","5分钟降水量":"22","降水量累计值":"26","取排水口流量 1":"28","过闸总流量":"30","过闸流量":"31",'累计雨量':'26','累计降水量':'26','日降水量':'1F','瞬时流量':'27','断面平均流速':'36','上水位':'3B','下水位':'3A','遥测站状态字':'45'}));
+   const frames=[],extensions=[];
+   let ignored=0,active=null,part=null,hold=false;
+   const push=(raw,line,holdout)=>{
+      if(frames.length>=40)throw Error('一次最多 40 帧，请拆分日志。');
+      if(hold&&!holdout)throw Error('验收报文应放在样本之后。');
+      if(holdout)hold=true;
+      if(!/^[a-f0-9\s]+$/i.test(raw))throw Error('第 '+line+' 行报文含非十六进制字符，请保留完整字节。');
+      active={raw:raw.replace(/\s/g,'').toUpperCase(),line,holdout,refs:[]};
+      frames.push(active)
+   };
+   const close=()=>{if(part){push(part.raw,part.line,part.holdout);part=null}};
+   for(const [idx,s]of doc.split('\n').entries()){
+     const line=idx+1;
+     const x=s.trim().replace(/^\|\s*|\s*\|$/g,'');
+     if(!x)continue;
+     if(x.length>16384)throw Error('第 '+line+' 行过长，请拆分样本。');
+     const fail=msg=>{throw Error('第 '+line+' 行，'+msg)};
+     if(/^(?:发送确认报文|下行应答)\s*[:：]/.test(x)){
+        close();ignored++;active=null;continue
+     }
+     if(/^扩展定义\s*[:：]/.test(x)){
+        const v=split(x.replace(/^扩展定义\s*[:：]\s*/,''));
+        if(v.length!==5||!/^[\da-f]{2}$/i.test(v[0])||!/^[\da-f]{2}$/i.test(v[1])||v[4].toUpperCase()!=='BCD')fail('扩展定义应为标识、定义字节、名称、单位、BCD，用逗号分隔。');
+        extensions.push({code:v[0].toUpperCase(),def:v[1].toUpperCase(),name:v[2],unit:v[3],encoding:'BCD'});
+        continue
+     }
+     const row=x.match(/^(?:(验收报文|上行报文|原始报文|报文|接收数据|RX|HEX|样本)\s*[:：=]\s*)?([a-f0-9][a-f0-9 \t]*)$/i);
+     if(row&&(row[1]||/^7e\s*7e/i.test(row[2])||part)){
+        const raw=row[2].replace(/\s/g,'');
+        if(!row[1]&&part&&part.raw.length>=26&&part.raw.length<part.expected){
+            part.raw+=raw;
+            if(part.raw.length>=part.expected)close();
+        }else{
+            close();
+            push(raw,line,row[1]==='验收报文');
+        }
+        continue
+     }
+     // Supplier column layouts, e.g. "7E 7E //帧头". The byte sequence is
+     // reconstructed only from the leading column. Never concatenate prose.
+     const cell=x.match(/^((?:[A-Fa-f0-9]{2}[ \t]*)+)(?:\/\/|\||\t|[ \t]+(?=[\u4E00-\u9FA5]))/);
+     if(cell){
+        const raw=cell[1].replace(/\s/g,'');
+        if(!part&&raw.toUpperCase()==='7E7E'){part={raw,line,holdout:false,expected:Infinity};continue}
+        if(part){
+            part.raw+=raw;
+            if(part.raw.length>=26)part.expected=2*(17+(parseInt(part.raw.slice(22,26),16)&4095));
+            if(part.raw.length>=part.expected)close();
+            continue
+        }
+        if(raw.length>26&&/^7E7E/i.test(raw)){push(raw,line,false);continue}
+     }
+     if(/^(?:验收报文|上行报文|原始报文|报文|接收数据|RX|HEX|样本)\s*[:：=]\s*\S|^7e\s*7e/i.test(x))fail('请把每帧完整报文放在一行，请勿省略字节。');
+     // Labelled supplier examples can put both the element bytes and a
+     // written reference on one line. The reference never sets the scale.
+     const inline=x.match(/^(当前雨量|五分钟雨量|5分钟雨量|水位|电压)\s+([A-F\d]{2})(?:\s+[A-F\d]{2}){3,6}\s+\1为\s*(-?\d+(?:\.\d+)?)\s*(mm|m|V)[。.]?$/i);
+     if(inline&&active){
+        const code=names.get(inline[1]);
+        if(inline[2].toUpperCase()!==code)fail('注释中的要素标识与名称不一致。');
+        active.refs.push({code,value:inline[3],unit:inline[4]});continue
+     }
+     const ref=x.match(/^(?:参照\s*)?([^:=：]{1,24})\s*[:：=]\s*(.+)$/);
+     if(ref){
+         const label=ref[1].trim();
+         const code=names.get(label)||names.get(label.replace(/\s+(?=分钟|小时)/g,''))||extensions.find(e=>e.name===label)?.code||(/^(?:0x)?[A-F0-9]{2}$/i.test(label)?label.slice(-2).toUpperCase():'');
+         if(!code){if(x.startsWith('参照'))fail('参照测点未知，请使用两位要素标识。');continue}
+         if(!active||part)fail('参照读数应放在对应的完整报文之后。');
+         const m=ref[2].trim().match(code==='45'?/^([a-fA-F0-9]{8})\s+(HEX)$/:/^(-?\d+(?:\.\d+)?)\s*([^\d\s.+-]\S*)$/);
+         if(!m)fail('参照读数应包含数值与单位，例如 水位：1.234 m。');
+         const unit=({'米':'m','伏':'V','伏特':'V','毫米':'mm','m3/s':'m³/s'})[m[2]]||m[2];
+         active.refs.push({code,value:m[1],unit});
+     }
+   }
+   close();
+   if(!frames.length)throw Error('已识别 SL/T 651-2014。还需要一条完整的 7E 7E 上行 HEX 报文及已知读数。仅凭协议名称不能核对设备。');
+   if(frames.reduce((bytes,f)=>bytes+f.raw.length,0)>180000)throw Error('本批水文报文过多，请拆分文件。');
+   return {kind:'sl651',where,frames,extensions,ignored}
+ }
+ // Logs/single request-response samples, distinct from an address table.
+ // Propose the shape here, validate the complete frames independently in Rust.
+ function nationalFile(sourceText,where){
+    const doc=sourceText.replace(/[\u00a0\u202f\u2007\u3000]/g,' ');
+    const mb=/\bmodbus(?:\b|rtu|tcp)|GB\s*\/\s*T\s*19582(?:\.[1-3])?(?!\d)/i;
+    const water=/\bM[ -]?bus\b|GB\s*\/\s*T\s*36243(?!\d)|有线水表/i;
+    const ft=/FT\s*1\.2|远动\s*101|IEC\s*60870[-– ]5[-– ]101|DL\s*\/\s*T\s*634\.5101|GB\s*\/\s*T\s*18657\.1(?!\d)/i;
+    const lines=doc.split('\n');
+    const key=/^(?:(?:通信)?(?:协议|规约)(?:类型)?|protocol)\s*[:：=]\s*(.+)$/i;
+    const frame=/^(验收)?(?:上行帧|上行报文|报文|上行|原始报文|数据帧|FT1\.2)\s*[:：=]\s*(.*)$/i;
+    const query=/^(验收)?(?:主机(?:发送)?|发送(?:数据|指令|码)?|TX|读请求|请求(?:报文)?|只读请求|Request|Command)\s*[:：=]\s*(.*)$/i;
+    const answer=/^(?:从机(?:响应|应答|返回)?|接收(?:数据)?|返回(?:数据|报文|码)?|响应(?:报文)?|应答|RX|Response)\s*[:：=]\s*(.*)$/i;
+    const rawLine=s=>/^(?:[a-f0-9]{2}[ \t]*)+$/i.test(s);
+    const ftHeader=s=>/^68[a-f0-9]{4}68[a-f0-9]{4}/i.test(s);
+    const envelope=s=>/^[a-f0-9]{2}0[1-4][a-f0-9]{12}$/i.test(s)||/^[a-f0-9]{4}00000006[a-f0-9]{2}0[1-4][a-f0-9]{8}$/i.test(s);
+    const cleanHex=s=>s.replace(/[ \t]/g,'').toUpperCase();
+    const waterHeader=h=>/^68[a-f0-9]{4}68[02]8[a-f0-9]{2}7[23][0-9]{8}/i.test(h);
+    let stated='',isMb=false,isFt=false,marker=false,naked=false,rawFT=false,rawMeter=false;
+    for(const src of lines){
+       const l=src.trim();if(!l)continue;
+       if(l.length>16384)throw Error('单行原文过长，限 16384 字符，请截取报文或表格。');
+       const k=l.match(key);
+       if(k){
+          if(!mb.test(k[1])&&!ft.test(k[1])&&!water.test(k[1]))return null;
+          if(stated&&stated!==k[1])throw Error('发现多份协议声明，请分开上传。');
+          stated=k[1]
+       }
+       const q=l.match(query);
+       if(q&&q[2]&&/^[0-9a-f]{2}/i.test(q[2]))marker=true;
+       const f=l.match(frame);
+       if(f&&ftHeader(cleanHex(f[2]))){rawFT=true;if(waterHeader(cleanHex(f[2])))rawMeter=true}
+       const r=l.match(answer);if(r&&waterHeader(cleanHex(r[1]))){rawMeter=true;rawFT=true}
+       if(l.length<=2048&&rawLine(l)){
+          const h=cleanHex(l);if(ftHeader(h))rawFT=true;if(waterHeader(h))rawMeter=true;if(envelope(h))naked=true
+       }
+    }
+    const meter=water.test(stated)||(!stated&&!ft.test(doc)&&(rawMeter||water.test(doc)));
+    if(meter&&(mb.test(stated)||ft.test(stated)||marker))throw Error('水表、远动与 Modbus 报文请分开上传。');
+    if(meter&&/(?:wireless\s+|w-?|无线\s*)m[- ]?bus|无线水表/i.test(stated||doc.slice(0,256)))throw Error('仅支持有线 M-Bus 明文响应。');
+    if(meter&&/GB\s*\/\s*T\s*36243\s*[-—–－]\s*(?!2018\b)\d{4}/i.test(doc))throw Error('请核对水表标准年份。仅验证 GB/T 36243-2018 中的有线 M-Bus 子集。');
+    isFt=meter||ft.test(stated)||(!stated&&(rawFT||ft.test(doc)));
+    isMb=mb.test(stated)||(!stated&&(naked||marker||mb.test(doc)));
+    if(!isFt&&(!isMb||(!marker&&!naked)))return null;
+    if(isFt&&(marker||mb.test(stated)))throw Error('远动数据和 Modbus 请求请分开上传。');
+    if(/GB\s*\/\s*T\s*(?:19582(?:\.[123])?\s*[-—–－]\s*(?!2008\b)\d{4}|18657\.1\s*[-—–－]\s*(?!2002\b)\d{4})/i.test(doc))throw Error('请核对国标年份。仅验证 GB/T 19582 的 2008 版、GB/T 18657.1 的 2002 版。');
+    if(isFt&&/DL\s*\/\s*T\s*634\.5101\s*[-—–－]\s*(?!2022\b)\d{4}/i.test(doc))throw Error('请核对远动协议版本，本次仅按 101 无时标子集核对。');
+    const hint=stated||doc.slice(0,256);
+    if(!isFt&&/modbus[\s-]*ascii/i.test(hint))throw Error('本次仅验证 Modbus RTU 与 TCP 二进制报文。');
+    const rtu=/(?:\bRTU\b|19582\.2\b)/i.test(hint);
+    const tcp=/(?:\bTCP\b|19582\.3\b)/i.test(hint);
+    if(!isFt&&tcp&&rtu)throw Error('请一次选择一种传输方式，RTU 和 TCP 分开核对。');
+    let widths=null;
+    const english=doc.match(/Link address\s*=\s*([12])\s*octets?.{0,60}?COT\s*=\s*([12])\s*octets?.{0,70}?ASDU address\s*=\s*([12])\s*octets?.{0,60}?IOA address\s*=\s*([123])\s*octets?/i);
+    if(isFt&&!meter&&english)widths=english.slice(1).map(Number);
+    const frames=[],table=new Map();
+    let pending=null,active=null,hold=false;
+    const push=row=>{
+       if(frames.length>=40)throw Error('一次最多 40 组样本。');
+       if(row.holdout)hold=true;
+       if(!row.holdout&&hold)throw Error('验收报文必须放在所有样本后面。');
+       active={...row,refs:[],fields:[]};
+       frames.push(active)
+    };
+    for(const [i,src] of lines.entries()){
+       const line=i+1;
+       const fail=m=>{throw Error('第 '+line+' 行，'+m)};
+       const l=src.trim();if(!l||/^(?:\/\/|#|来源\s*[:：])/.test(l)||key.test(l))continue;
+       const bytes=value=>{
+          const s=value.trim();
+          if(!rawLine(s)||s.length>2048)fail('报文需为完整的十六进制字节对。');
+          return cleanHex(s)
+       };
+       const wh=l.match(/^(?:地址宽度|101宽度|widths)\s*[:：=]\s*(.+)$/i);
+       if(wh){
+          const a=wh[1].split(/[,，、\s]+/);
+          if(meter||!isFt||a.length!==4||!a.every((x,i)=>/^[12]$/.test(x)||(i===3&&x==='3')))fail('101 宽度按照链路、传送原因、公共地址、信息对象顺序给出，例如 2,1,2,2。');
+          if(widths&&a.join()!=widths.join())fail('101 宽度定义冲突。');
+          widths=a.map(Number);continue
+       }
+       // Some sensor manuals supply this regular, explicit 16-bit table and
+       // standalone decimal reference statements. Never infer a scale by fitting.
+       const entry=l.match(/^只读[\s|]+0x((?:[ \t]*[0-9a-f]){4})[\s|]+([^|,\s，]{1,24})[\s|]+(无符号|有符号)整型[，,\s]*16位.*?单位[：:]\s*(0\.0{0,5}1)?(mm|℃|cm|m|V|kPa|MPa)(?=$|[\s，,。|])/i);
+       if(!isFt&&entry){
+          const address=parseInt(cleanHex(entry[1]),16);
+          if(table.has(address))fail('手册同一寄存器重复定义，请选定一个型号。');
+          table.set(address,{address,name:entry[2],kind:entry[3]==='有符号'?'i16':'u16',decimals:entry[4]?entry[4].length-2:0,unit:entry[5]});
+          continue
+       }
+       const applyResponse=raw=>{
+          if(!pending)fail('缺少对应的主机请求，单独响应无法识别寄存器地址。');
+          push({...pending,raw,responseLine:line});pending=null;
+          const h=active.request,o=h.length===24?12:0;
+          const address=parseInt(h.slice(o+4,o+8),16);
+          if(!active.holdout&&/^0[34]$/.test(h.slice(o+2,o+4))&&h.slice(o+8,o+12)==='0001'&&table.has(address))active.fields.push({...table.get(address)})
+       };
+       const qq=l.match(query),rr=l.match(answer),ff=l.match(frame);
+       if(qq){
+          if(isFt||pending)fail('上一条请求缺少响应，或混入其他协议。');
+          pending={line,request:bytes(qq[2]),holdout:!!qq[1]};
+          active=null;continue
+       }
+       if(rr&&!isFt){applyResponse(bytes(rr[1]));continue}
+       if(isFt&&(ff||rr)){
+          push({line,raw:bytes(ff?ff[2]:rr[1]),holdout:!!ff?.[1]});continue
+       }
+       if(rawLine(l)){
+          const h=bytes(l);
+          if(isFt)push({line,raw:h,holdout:false});
+          else if(pending)applyResponse(h);
+          else {pending={request:h,line,holdout:false};active=null}
+          continue
+       }
+       const d=l.match(/^(?:测点定义|测点|字段定义|字段)\s*[:：=]\s*(.*)$/);
+       if(d){
+          if(!active||pending)fail('请把测点定义放在对应响应或上行帧之后。');
+          if(meter)fail('水表记录本身已指定读数类型和单位，不能手动覆盖。');
+          const z=d[1].split(/[,，]/).map(s=>s.trim());
+          if(z.length!==5||! /^(?:\d{1,8}|0x[0-9a-f]{1,6})$/i.test(z[0])||!z[1]||!z[2]||!/^[0-6]$/.test(z[3])||!z[4])fail('测点应填写地址、名称、类型、小数位、单位，例如 256,处理距离,u16,0,mm。');
+          active.fields.push({address:Number(z[0]),name:z[1],kind:z[2].toLowerCase(),decimals:+z[3],unit:z[4]});continue
+       }
+       const bounds=l.match(/^(?:原码范围|有效原码)\s*[:：=]\s*(.+)$/);
+       if(bounds){
+          const x=bounds[1].split(/[,，]/).map(v=>v.trim());
+          if(!active||pending||active.holdout||isFt||x.length!==3||!/^(?:\d{1,5}|0x[a-f0-9]{1,4})$/i.test(x[0])||!x.slice(1).every(s=>/^-?\d{1,5}$/.test(s)))fail('在样本测点定义后填入原码范围，依次给出地址、下限、上限。');
+          const field=active.fields.find(f=>f.address===Number(x[0]));
+          if(!field||!['u16','i16'].includes(field.kind)||field.rawMin!=null)fail('原码范围只接受已有的 16 位整数测点，每项限一次。');
+          const lo=Number(x[1]),hi=Number(x[2]);
+          if(lo>=hi||lo<(field.kind==='u16'?0:-32768)||hi>(field.kind==='u16'?65535:32767))fail('原码范围超出数据类型或上下限错误。');
+          field.rawMin=lo;field.rawMax=hi;continue
+       }
+       const ref=l.match(/^(?:参照读数|参照值|参照|对照|期望值|expected)\s*[:：=]\s*(.*)$/i);
+       const manual=l.match(/^说明[：:].{0,96}转换成十进制为\s*(-?\d+(?:\.\d+)?\s*(?:mm|℃|cm|m|V|kPa|MPa))\s*[。.]?$/);
+       if(ref||manual){
+          if(!active||pending)fail('请把参照放在对应的完整报文之后。');
+          if(active.refs.length)fail('同一帧不能重复给出参照，请用逗号分隔多个读数。');
+          const refs=(ref||manual)[1].split(/[,，]/);
+          if(refs.length>128)fail('每组最多 128 项参照。');
+          active.refs=refs.map(n=>{
+             const z=n.trim().match(/^(-?\d+(?:\.\d+)?)(?:\s*([\p{L}μ%℃°][\p{L}\d℃°μ%²³/._-]*))?$/u);
+             if(!z)fail('参照值应为普通十进制数字，可带单位。');
+             return {value:z[1],...(z[2]?{unit:z[2]}:{})}
+          });
+          continue
+       }
+       if(/^(?:[0-9a-f][ \t]*){3,}$/i.test(l)||/^(?:验收|参照|原码范围|有效原码|地址宽度|0x[a-f0-9]{2}|[a-f0-9]{2}\s+[a-f0-9]{2}\s+[a-f0-9]{2}|(?:\d{2}|68)[0-9a-f]{10})/i.test(l)||ff)fail('疑似不完整的报文或定义，请逐行核对，不能忽略损坏帧。');
+    }
+    if(pending)throw Error('第 '+pending.line+' 行只发现请求，请补充对应响应。');
+    if(!frames.length)throw Error(meter?'请粘贴有线水表的 72H 或 73H 上行响应。':isFt?'请粘贴完整的 68 开头、16 结尾的 101 从站数据帧。':'请提供成对的 Modbus 请求和响应。');
+    return {kind:'national',protocol:meter?'gb-mbus':isFt?'gb-ft12':'gb-modbus',transport:meter?'mbus':isFt?'ft12':rtu?'rtu':tcp?'tcp':'auto',frames,widths,where}
+ }
  function inspect(body,source,format){
     const doc=body.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
     if(doc.length>1048576)throw Error('提取原文超过 1 MiB，请截取协议章节。');
     if(!doc.trim())throw Error('没有提取到可读的表格。请改用文字版手册或 CSV。');
     if(format==='json'||/^\s*(?:\{|\[\s*\{)/.test(doc))return jsonFile(doc,source);
+    const layouts=hydroTables(doc,source);if(layouts)return layouts;
+    const hydro=hydroFile(doc,source);if(hydro)return [hydro];
+    const national=nationalFile(doc,source);if(national)return [national];
     const sections=[],alerts=[];let meta={},rows=[],header,at=0;
     const finish=where=>{
        if(header&&rows.length){
@@ -249,7 +529,7 @@ const obProtocolFiles=(()=>{
        return words.join('\t')
     }).join('\n')
  }
- async function pdf(file,signal,step){
+ async function pdf(file,signal,step,onePage=0){
     const js=await import('/pdf.min.mjs');
     if(signal.aborted)throw Error('已取消');
     js.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';
@@ -266,9 +546,10 @@ const obProtocolFiles=(()=>{
     });
     const run=async()=>{
        const book=await task.promise;
-       if(book.numPages>120)throw Error('PDF 超过 120 页，请先截取协议章节。');
+       if(book.numPages>120&&!onePage)return {totalPages:book.numPages,needsPage:true,encoding:'PDF · '+book.numPages+' 页',sheets:[]};
+       if(!Number.isInteger(onePage)||onePage<0||onePage>book.numPages)throw Error('选择的 PDF 页码超出范围。');
        const pages=[];let count=0;
-       for(let i=1;i<=book.numPages;i++){
+       for(let i=onePage||1;i<=(onePage||book.numPages);i++){
           if(destroyed||signal.aborted)throw Error('已取消读取');
           step('正在读取 PDF 第 '+i+' / '+book.numPages+' 页');
           const page=await book.getPage(i);
@@ -280,7 +561,7 @@ const obProtocolFiles=(()=>{
           pages.push(text)
        }
        if(!pages.some(s=>s.trim()))throw Error('PDF 没有可提取的文字。扫描件请先转为可搜索的 PDF 或表格。');
-       return {text:pages.join('\f'),sheets:[],encoding:'PDF · '+pages.length+' 页'}
+       return {text:pages.join('\f'),sheets:[],totalPages:book.numPages,encoding:onePage?'PDF · 第 '+onePage+' / '+book.numPages+' 页':'PDF · '+pages.length+' 页'}
     };
     try{return await Promise.race([run(),cancel])}
     catch(e){

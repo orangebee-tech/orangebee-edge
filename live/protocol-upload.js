@@ -6,8 +6,8 @@ function obProtocolStop(){
  if(obProtocolTask)obProtocolTask.stop.abort();
  obProtocolTask=null
 }
-function obProtocolPicker(label,primary=false,load=obProtocolOpen){
- const input=efInput('','','file');input.hidden=true;input.id='obProtocolInput';
+function obProtocolPicker(label,primary=false,load=obProtocolOpen,inputId='obProtocolInput'){
+ const input=efInput('','','file');input.hidden=true;input.id=inputId;
  input.accept=obProtocolFiles.extensions.map(s=>'.'+s).join(',');
  input.setAttribute('aria-label','上传协议文件');
  const choose=efBtn(label,()=>input.click(),primary?'primary':'','import');
@@ -19,13 +19,14 @@ function obProtocolStart(){
  const status=make('small','仅在本机解析，使用样本调试。不会自动连接设备。');
  const slot=efEl('protocol-start',efEl('protocol-drop',
     efEl('protocol-mark',efIcon('import',25)),
-    efEl('identity',make('h2','上传协议文件'),make('p','拖入设备手册、寄存器表或定长报文，自动生成协议并调试。'),
+    efEl('identity',make('h2','上传协议文件'),make('p','拖入设备手册、点表或采集报文，自动生成协议并核对读数。'),
          make('small','PDF、Word（.docx）、Excel（.xlsx）、CSV、TXT、JSON、MD、TSV、LOG')),pick));
  const runDemo=kind=>{
+    if(kind==='hydro')return obProtocolOpen(new File([obHydroExample],'水位计-公开报文和合成验收.txt',{type:'text/plain'}));
     const data=kind==='frame'?JSON.stringify(obProtocolFiles.sampleFrame,null,2):obProtocolFiles.sampleTable;
     obProtocolOpen(new File([data],kind==='frame'?'拧紧控制器.json':'液压检测仪.txt',{type:'text/plain'}))
  };
- const examples=efEl('protocol-examples',efText('试用示例'),efLink('Modbus 寄存器表',()=>runDemo('register')),efLink('TCP 定长报文',()=>runDemo('frame')));
+ const examples=efEl('protocol-examples',efText('试用示例'),efLink('Modbus 寄存器表',()=>runDemo('register')),efLink('TCP 定长报文',()=>runDemo('frame')),efLink('水文遥测 SL 651',()=>runDemo('hydro')),obStandardPicker());
  slot.append(efEl('protocol-below',status,examples));
  slot.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';slot.classList.add('dragging')});
  slot.addEventListener('dragleave',e=>{if(!slot.contains(e.relatedTarget))slot.classList.remove('dragging')});
@@ -46,6 +47,7 @@ async function obProtocolOpen(file,sheet=0){
  const format=fileName.split('.').pop().toLowerCase();
  const head=efEl('protocol-head',efEl('identity',make('b',fileName),make('small',efSize(file.size)+' · 本机处理')),
     efEl('buttons',efLink('返回添加设备',()=>efAdd()),obProtocolPicker('更换文件')));
+ if(obMarket.fromMarket(file))head.lastChild.prepend(obMarket.back());
  const progress=efEl('protocol-progress');progress.setAttribute('role','status');
  const status=(msg,style='neutral')=>{if(current())progress.replaceChildren(...(msg?[efNote(msg,style)]:[]))};
  const selectors=efEl('protocol-selects'),center=efEl('protocol-body');
@@ -66,7 +68,7 @@ async function obProtocolOpen(file,sheet=0){
    status('正在本机读取文件…');
    let doc;
    if(format==='pdf'){
-       doc=await obProtocolFiles.pdf(file,stop.signal,status);
+       doc=await obProtocolFiles.pdf(file,stop.signal,status,sheet);
        if(crypto.subtle&&current()){
           const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
           doc.digest=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
@@ -84,12 +86,26 @@ async function obProtocolOpen(file,sheet=0){
    if(!current())return;
    const sheetName=doc.sheets?.[sheet];
    head.querySelector('small').textContent=doc.encoding+'　·　'+efSize(file.size)+'　·　本机处理';
+   if(format==='pdf' && doc.totalPages>120){
+      const page=efInput(sheet||'','PDF 页码','number');page.min='1';page.max=String(doc.totalPages);page.step='1';
+      page.setAttribute('aria-label','协议页码');
+      const choose=efBtn('读取该页',()=>{
+         const n=Number(page.value);
+         if(!Number.isInteger(n)||n<1||n>doc.totalPages){status('请填写 1 至 '+doc.totalPages+' 之间的页码。','warn');return}
+         return obProtocolOpen(file,n)
+      },'primary','book');
+      selectors.append(efFormItem('协议页码',page,'使用 PDF 页码，可能与正文印刷页码不同。'),choose);
+      if(doc.needsPage){
+         status('文档共 '+doc.totalPages+' 页。请选择包含报文说明或样例的页面，无需手动拆分 PDF。');
+         return
+      }
+   }
    if(doc.sheets.length>1){
       const pick=efSelect(doc.sheets.map((s,i)=>[String(i),s]),String(sheet),()=>obProtocolOpen(file,+pick.value),'选择工作表');
       selectors.append(efFormItem('选择工作表',pick))
    }
    if(doc.sheet_issue)throw Error(doc.sheet_issue+'。可在上方切换其他工作表。');
-   const source=fileName.slice(0,52)+(sheetName?' · '+sheetName.slice(0,18):'');
+   const source=fileName.slice(0,52)+(format==='pdf'&&sheet?' · 第 '+sheet+' 页':sheetName?' · '+sheetName.slice(0,18):'');
    area=make('details',null,'ob-details ef-protocol-text');
    const body=efTextArea('文件提取原文',doc.text);
    area.append(make('summary','查看或修正提取原文'),efText('修正后重新识别。修改只影响本次草案，原文件保持不变。'),body);
@@ -109,10 +125,10 @@ async function obProtocolOpen(file,sheet=0){
           center.replaceChildren(host);
           const valid=()=>current()&&context===seq&&host.isConnected;
           const session={item,host,valid,call,source:item.where.slice(0,96),fileName,format,stop,documentHash:!edited?doc.digest:null};
-          if(item.kind==='frame')obProtocolFrame(session);else obProtocolRegisters(session)
+          if(item.kind==='sl651')obHydroPanel(session);else if(item.kind==='national')obNationalPanel(session);else if(item.kind==='frame')obProtocolFrame(session);else obProtocolRegisters(session)
        };
        if(list.length>1){
-          const select=efSelect(list.map((t,i)=>[String(i),t.where+' · 第 '+t.at+' 行 · '+t.lines.length+' 项']),'0',()=>open(+select.value),'选择寄存器表');
+          const select=efSelect(list.map((t,i)=>[String(i),t.where+' · 第 '+t.at+' 行 · '+(t.layout?'水文说明表':t.lines.length+' 项')]),'0',()=>open(+select.value),list[0].layout?'选择说明表':'选择寄存器表');
           chooseTable.append(efFormItem('检测到 '+list.length+' 张表，本次仅处理选中表',select))
        }
        if(list[0].alerts?.length)status('有 '+list[0].alerts.length+' 张表未能读取。'+list[0].alerts[0],'warn');
@@ -176,7 +192,7 @@ function obProtocolConnect(ctx,proto,period,create,valid,warning='',complete=tru
  const current=!!efData.project_id;
  const options=[['new','单独导出设备工程']];
  if(efData.demo&&complete&&current)options.unshift(['sample','添加为本机模拟设备']);
- if(!efData.demo&&efData.mode==='site')options.unshift(current?['append','追加到当前工程']:['create','创建现场工程']);
+ if(!ctx.offlineOnly&&!efData.demo&&efData.mode==='site')options.unshift(current?['append','追加到当前工程']:['create','创建现场工程']);
  const action=efSelect(options,options[0][0],()=>{},'工程处理方式');
  const projectId=efInput('plant-01');
  const endpoints=efEl('formgrid',efFormItem('设备名称',name),efFormItem(rtu?'串口':'设备 IP 和端口',addr),efFormItem('添加方式',action));

@@ -1,7 +1,7 @@
 // A route belongs to one fixed tab. Tools are content, never extra tabs.
 // Keep tab selectors separate from the offline editor's [data-tab] controls.
 const groups7=[
- ['library','设备接入',[['edge','接入总览'],['onboard','添加设备'],['engineering','设备工程']]],
+ ['library','设备接入',[['edge','接入总览'],['onboard','添加设备'],['market','协议市场'],['engineering','设备工程']]],
  ['watch','实时监控',[['watch','设备状态'],['signals','实时读数'],['trend','趋势分析'],['production','生产看板']]],
  ['alarms','报警管理',[['alarms','当前报警'],['archive','历史记录'],['rules','报警规则']]],
  ['twin','数字孪生',[['twin','产线总览'],['assembly','装配设计'],['mapping','工位绑定'],['replay','历史回放']]]
@@ -37,7 +37,7 @@ for(const [group,,tabs] of groups7)for(const [tab,title] of tabs){
  for(const [id,label] of details7[tab]||[])routes7.set(id,{group,tab,title:label})
 }
 const base7=id=>efPages.includes(id)?'fieldCenter':['production','storage','quality','trend','rules','archive','mapping','replay'].includes(id)?routes7.get(id).group:id;
-const needsDevices7=id=>!efPages.includes(id)&&!['engineering','studio','forge','map','channel','audit','monitor'].includes(id);
+const needsDevices7=id=>!efPages.includes(id)&&!['market','engineering','studio','forge','map','channel','audit','monitor'].includes(id);
 const nav7=$('tabs7'),panel7=$('panel7'),back7=$('return7');
 let ruleInitial7=false,page7='',section7='';
 const emptyCopy7={

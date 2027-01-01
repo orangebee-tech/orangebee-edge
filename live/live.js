@@ -237,6 +237,7 @@ function liveView(){
  const oldGo=go;
  function renderDestination7(id,target){
     if(id==='empty7')return emptyView7(target);
+    if(id==='market'){write('origin','本机目录');write('core','');return obMarket.open()}
     if(id==='engineering'){
       openEngineering7();write('core','');write('origin',efBackend.demo||channels[0]?.device.bench?'本机模拟':'只读工作区');return
     }
@@ -253,6 +254,8 @@ function liveView(){
  go=target=>{
     if(!routes7.has(target))return;
     const before=page7;
+    if(before==='market'&&target!=='market')obMarket.leave();
+    if(target!=='onboard')obMarket.clearLaunch();
     const id=!channels.length&&needsDevices7(target)?'empty7':base7(target);
     if(target!=='replay'){cleanTime();scene?.update([],false)}
     if(active==='fieldCenter'&&id!=='fieldCenter'){

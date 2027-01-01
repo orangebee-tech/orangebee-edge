@@ -18,7 +18,10 @@ mod field;
 mod forge;
 mod industrial;
 mod lab;
+mod market;
 mod mqtt;
+mod national;
+mod national_wire;
 mod ops;
 mod pi;
 mod proposal;
@@ -27,6 +30,8 @@ mod protocol_test;
 mod recent;
 mod review;
 mod shift;
+mod sl651;
+mod sl651_wire;
 mod table;
 mod ua;
 mod web_source;
@@ -146,15 +151,18 @@ impl App {
             );
         }
         if req.method() == &Method::Get {
-            let pdf: Option<&[u8]> = match req.url() {
+            let index = req.url() == "/market-index.json";
+            let compressed: Option<&[u8]> = match req.url() {
+                "/market-index.json" => Some(include_bytes!("../../target/market-index.json.gz")),
                 "/pdf.min.mjs" => Some(include_bytes!("../../target/pdf.min.mjs.gz")),
                 "/pdf.worker.min.mjs" => Some(include_bytes!("../../target/pdf.worker.min.mjs.gz")),
                 _ => None,
             };
-            if let Some(data) = pdf {
+            if let Some(data) = compressed {
                 let mut res = Response::from_data(data);
                 for (k, v) in [
-                    ("Content-Type", "text/javascript; charset=utf-8"),
+                    ("Content-Type", if index { "application/json; charset=utf-8" }
+                        else { "text/javascript; charset=utf-8" }),
                     ("Content-Encoding", "gzip"),
                     ("Cache-Control", "no-store"),
                     (
@@ -662,7 +670,8 @@ fn run() -> R<()> {
         return cloud::run().map_err(|e| e.to_string());
     }
     if args.first().is_some_and(|a| a == "--lab") {
-        lab::start()?;
+        let directory = args.get(1).ok_or("请指定本机模拟工程目录")?;
+        lab::start(std::path::Path::new(directory))?;
     }
     let port = env::var("OB_PORT")
         .ok()

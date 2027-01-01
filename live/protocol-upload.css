@@ -19,7 +19,7 @@
 .ef-protocol-head>.ef-identity{padding-left:12px;border-left:3px solid var(--ob-signal)}
 .ef-protocol-head .ef-buttons{margin:0}
 .ef-protocol-selects{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.ef-protocol-selects>div:empty,.ef-protocol-work :is(.ef-protocol-progress,.ef-protocol-status,.ef-protocol-next,.ef-protocol-map,.ef-protocol-results,.ef-protocol-rows,.ef-protocol-ops,.ef-protocol-wire,.ef-protocol-hint):empty,.ef-protocol-selects:not(:has(select)){display:none}
+.ef-protocol-selects>div:empty,.ef-protocol-work :is(.ef-protocol-progress,.ef-protocol-status,.ef-protocol-next,.ef-protocol-map,.ef-protocol-results,.ef-protocol-rows,.ef-protocol-ops,.ef-protocol-wire,.ef-protocol-hint):empty,.ef-protocol-selects:not(:has(select,input)){display:none}
 .ef-protocol-body:empty{display:none}
 .ef-protocol-panel,.ef-protocol-text{padding:20px 22px}
 .ef-protocol-panel,.ef-protocol-connect,.ef-protocol-results,.ef-protocol-edit,.ef-protocol-wire{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -123,3 +123,23 @@
  .ef-protocol-panel>.ef-protocol-settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .ef-protocol-panel>.ef-protocol-settings .ef-entry select{padding-inline:5px;font-size:13px}
 }
+
+/* Hydrometry preview uses the same workbench spacing, focus and palette. */
+.ef-hydro-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.ef-hydro-metric{display:grid;gap:5px;align-content:start;background:var(--ob-subtle);border:1px solid var(--ob-rule);border-radius:var(--ob-panel);padding:15px 18px;color:var(--ob-muted);font-size:13px;overflow-wrap:anywhere}
+.ef-hydro-metric.alarm{background:#fff4e7;border-color:#e2c9aa}
+.ef-hydro-reading{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ef-hydro-reading strong{font:600 26px/1.25 var(--ob-clock);font-variant-numeric:tabular-nums;color:var(--ob-ink)}
+.ef-hydro-actions{display:grid;gap:9px;border-top:1px solid var(--ob-rule);padding-top:15px}
+.ef-hydro-actions>span{font-size:12px;line-height:1.65;color:var(--ob-muted)}
+.ef-protocol-key select{min-width:0;max-width:100%;margin-left:auto}
+.ef-hydro-actions .ef-btn:disabled{cursor:not-allowed;opacity:.52}
+@media(max-width:680px){.ef-hydro-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ef-hydro-metric{padding:11px}.ef-hydro-reading strong{font-size:21px}.ef-protocol-key select{width:100%}}
+
+.ef-protocol-examples .ob-national-picker,.ef-protocol-key.national-widths select{max-width:100%;width:auto;min-height:36px;background-color:var(--ob-surface);color:var(--ob-ink);border:1px solid var(--ob-input);border-radius:var(--ob-radius);padding:6px 10px;font:500 13px/1.45 var(--ob-font)}
+.ef-protocol-key.national-widths select{margin-left:0}
+.ef-hydro-actions[hidden]{display:none}
+.ef-protocol-results:empty{display:none}
+.ef-protocol-work .ef-hydro-reading strong{overflow-wrap:anywhere}
+.ef-protocol-examples .ob-national-picker:focus-visible,.ef-protocol-key.national-widths select:focus-visible{outline:2px solid var(--ob-action);outline-offset:2px}
+@media(max-width:680px){.ef-protocol-examples .ob-national-picker,.ef-protocol-key.national-widths select{width:100%}.ef-protocol-examples{width:100%;gap:4px 12px}}

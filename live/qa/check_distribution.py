@@ -5,7 +5,7 @@ from zipfile import ZipFile
 
 REQUIRED={"examples/assembly.json","examples/interfaces-preview.json","examples/points.csv","examples/points.xlsx",
     "examples/roster.json","FIELD.md","LICENSE","openui/OPENUI-LICENSE.txt","OrangeBee.exe","OrangeBeeHistory.exe","QUICKSTART.txt",
-    "Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","CHANGELOG.md","UI-GUIDE.html","DESIGN-SYSTEM.md","THIRD-PARTY.md","THREE-LICENSE.txt",
+    "Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","CHANGELOG.md","RELEASE_NOTES.md","UI-GUIDE.html","DESIGN-SYSTEM.md","THIRD-PARTY.md","THREE-LICENSE.txt",
     "pdfjs/LICENSE","PROTOCOL-IMPORT.md",
     "examples/modbus-manual.pdf","examples/registers.xlsx","examples/registers.csv","examples/registers.json",
     "examples/bad-order.txt","examples/fastener.txt","examples/fastener.json",
@@ -65,7 +65,7 @@ def run(folder,root=None):
         guide=guide.replace("<!-- FACTORY -->",text_source("factory-mark.svg"))
         assert binaries.read("UI-GUIDE.html")==guide.encode("utf-8")
         for n in REQUIRED-{"UI-GUIDE.html","OrangeBee.exe","OrangeBeeHistory.exe","examples/points.xlsx","examples/points.csv","THIRD-PARTY.md"}:
-            ref=n if n in {"LICENSE","CHANGELOG.md"} else "live/"+n
+            ref=n if n in {"LICENSE","CHANGELOG.md","RELEASE_NOTES.md"} else "live/"+n
             assert binaries.read(n)==files.read(ref),n
         if root:
             for n in names:

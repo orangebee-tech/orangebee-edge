@@ -77,6 +77,7 @@ impl Actor {
             | "/project/propose"
             | "/project/protocol-file"
             | "/project/protocol-test"
+            | "/project/market-read"
             | "/validate"
             | "/forge"
             | "/design" => eng,

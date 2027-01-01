@@ -7,7 +7,7 @@ const source=read('navigation.js');
 const config=vm.runInNewContext(source.slice(0,source.indexOf('const nav7='))+
   '\n({groups7,routes7,details7,base7,needsDevices7})',{efPages:['edge','onboard','sources','assets','tags','strategy','diagnose','versions','watch','signals','inspect']});
 const fixed={
-  '设备接入':['接入总览','添加设备','设备工程'],
+  '设备接入':['接入总览','添加设备','协议市场','设备工程'],
   '实时监控':['设备状态','实时读数','趋势分析','生产看板'],
   '报警管理':['当前报警','历史记录','报警规则'],
   '数字孪生':['产线总览','装配设计','工位绑定','历史回放']
@@ -16,7 +16,7 @@ const details={
   engineering:'inspect sources assets tags strategy diagnose versions studio channel map audit monitor',
   onboard:'library live forge',watch:'quality storage'
 };
-test('only fourteen fixed destinations are tabs, all existing deep links have one owner',()=>{
+test('only fifteen fixed destinations are tabs, all existing deep links have one owner',()=>{
   const ids=new Set();
   for(const [group,name,tabs] of config.groups7){
     assert.deepEqual(Array.from(tabs,([,title])=>title),fixed[name]);
@@ -26,7 +26,7 @@ test('only fourteen fixed destinations are tabs, all existing deep links have on
       assert.equal(config.routes7.get(tab).tab,tab);
     }
   }
-  assert.equal(ids.size,14);
+  assert.equal(ids.size,15);
   for(const [owner,list] of Object.entries(details)){
     const expected=list.split(' ').sort();
     assert.deepEqual(Array.from(config.details7[owner],row=>row[0]).sort(),expected);
@@ -86,7 +86,7 @@ test('same module retains the exact DOM buttons and one keyboard stop on every t
   let jump=0;history.go=distance=>{jump=distance};
   ids.return7.onclick();assert.equal(jump,-2);
   assert.equal(ids.return7.getAttribute('aria-label'),'返回设备工程');
-  jump=0;ids.tabs7.children[2].click();assert.equal(jump,-2);
+  jump=0;ids.tabs7.children[3].click();assert.equal(jump,-2);
   // A standalone bookmark has no owned parent in the browser history.
   history.state=null;location.hash='#quality';api.menu();
   const depth=history.visits.length;
@@ -96,7 +96,7 @@ test('same module retains the exact DOM buttons and one keyboard stop on every t
 });
 test('no-device routes keep their section instead of jumping to onboarding',()=>{
   for(const id of ['trend','production','rules','mapping','replay','alarms','twin'])assert.ok(config.needsDevices7(id));
-  for(const id of ['onboard','engineering','edge','watch','signals','studio','forge','map','versions'])assert.equal(config.needsDevices7(id),false);
+  for(const id of ['onboard','market','engineering','edge','watch','signals','studio','forge','map','versions'])assert.equal(config.needsDevices7(id),false);
   assert.match(read('live.js'),/needsDevices7\(target\)\?'empty7':base7\(target\)/);
   assert.doesNotMatch(read('live.js'),/target='onboard'/);
 });

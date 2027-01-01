@@ -1,10 +1,10 @@
-# OrangeBee Industrial AI OS · Edge 0.10.0-pilot.9
+# OrangeBee Industrial AI OS · Edge 0.10.0-pilot.9.market.2
 
-本次新增[采集复盘依据](REPLAY.md)和独立的 `Start-Preview.cmd` 本机模拟入口。与单独安装的 View、Alarm 联调时使用 7481、7482、7483。参见[升级说明](../CHANGELOG.md)。
+本版新增[协议市场](PROTOCOL-MARKET.md)。Windows 便携版可用 `Start-Market.cmd` 打开独立的空工程。需要模拟设备时用 `Start-Preview.cmd`，与独立安装的 View、Alarm 联调时使用 7481、7482、7483。参见[版本说明](../RELEASE_NOTES.md)和[采集复盘依据](REPLAY.md)。
 
 「设备接入 → 添加设备」支持拖入厂家协议，自动生成只读配置、按原始字节核对样本并试读。可直接试用[Modbus 手册](examples/modbus-manual.pdf)或[TCP 定长报文](examples/fastener.json)。支持的输入、对照读数和只读接入步骤见[协议文件接入](PROTOCOL-IMPORT.md)。
 
-打开「接入总览」判断设备能否持续更新，打开「实时读数」查看异常、核对独立读数和追溯趋势。需要配置时先选择手头的资料，上传协议在「添加设备」，诊断与部署在「设备工程」。
+打开「接入总览」判断设备能否持续更新，打开「实时读数」查看异常、核对独立读数和追溯趋势。需要配置时先选择手头的资料，可在[协议市场](PROTOCOL-MARKET.md)查标准、选样例、核对报文或上传资料，也可在「添加设备」直接上传协议，诊断与部署在「设备工程」。
 
 现场试点运行版使用 `Start-FieldDemo.cmd` 和 `Start-Field.cmd`。参阅 [现场试点手册](FIELD.md)、[可复测脚本](qa/README.md) 和 [本机结果](qa/RESULTS.md)。下文为原版模块入口和历史记录。
 
@@ -28,7 +28,7 @@ Windows x64 离线包完整解压后双击 Start-OrangeBee.cmd。默认打开 ht
 
 | 模块 | 页内标签 |
 |---|---|
-| 01 设备接入 | 接入总览、添加设备、设备工程 |
+| 01 设备接入 | 接入总览、添加设备、协议市场、设备工程 |
 | 02 实时监控 | 设备状态、实时读数、趋势分析、生产看板 |
 | 03 报警管理 | 当前报警、历史记录、报警规则 |
 | 04 数字孪生 | 产线总览、装配设计、工位绑定、历史回放 |

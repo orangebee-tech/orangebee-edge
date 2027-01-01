@@ -14,7 +14,7 @@ python -X utf8 live/qa/check_split.py ../Edge/OrangeBee.exe ../View/OrangeBeeVie
 
 ## 工作台回归
 
-对应 0.10.0-pilot.9。先读 [现场手册](../FIELD.md) 与 [本机实测记录](RESULTS.md)。复测用脱敏合成数据、程序间真实协议通信和独立核对逻辑。Windows 运行版无需安装 Python、Node.js 或模型。
+基础回归沿用 0.10.0-pilot.9 的记录。0.10.0-pilot.9.market.2 另见[协议市场复测](#协议市场)。先读 [现场手册](../FIELD.md) 与 [本机实测记录](RESULTS.md)。复测用脱敏合成数据、程序间真实协议通信和独立核对逻辑。Windows 运行版无需安装 Python、Node.js 或模型。
 
 ## 导航和原位切换
 
@@ -181,3 +181,15 @@ Get-FileHash ..\new-release\OrangeBee-Edge-Windows-x64.zip -Algorithm SHA256
 ```
 
 在刚解压出来的源码根目录使用 `--tree` 可逐文件核对。代码有换行符转换或后续改动时请先确认本地差异。仅检查两份压缩包时去掉 `--tree`。脚本检查目录、CRC、清单、共同文件、已知凭据格式和组件数量，不能代替人工审阅和签名验证。
+
+## 协议市场
+
+从仓库根目录运行。在 Windows 上将第二个参数换成本次发布包的可执行文件路径，也可直接测试本地 release。
+
+    node live/build.cjs
+    node --test live/qa/market.test.cjs live/qa/navigation.test.cjs
+    cargo test --locked --offline --manifest-path live/Cargo.toml
+    cargo build --locked --offline --release --manifest-path live/Cargo.toml
+    python live/qa/check_market.py live/target/release/orangebee-live.exe market-result.json
+
+验收程序只使用本机回环地址、临时空工程和临时账号。测试压缩目录与源码快照一致，核对实际打包时的 12 组报文、47 个反例以及四种角色。结束时清理测试工程。另运行 check_national.py、check_sl651.py 验证原始样例和生成的 Rust 代码。目录选取和更新方法见 [协议市场说明](../PROTOCOL-MARKET.md)。

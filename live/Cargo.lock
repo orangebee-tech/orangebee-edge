@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "orangebee-live"
-version = "0.10.0-pilot.9"
+version = "0.10.0-pilot.9.market.2"
 dependencies = [
  "async-opcua",
  "base64 0.22.1",

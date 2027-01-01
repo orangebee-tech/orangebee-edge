@@ -1,6 +1,6 @@
 """Offline import, replay, field collection and recovery with isolated loopback peers.
 
-python check_protocol.py path/to/OrangeBee.exe report.json [unused-lab-slot]
+python check_protocol.py path/to/OrangeBee.exe report.json [unused-lab-slot|ephemeral]
 No external plant, live project, writable device or model service is required.
 """
 import base64
@@ -251,8 +251,8 @@ def verify(edge, report, output):
 def main():
     exe = Path(sys.argv[1]).resolve(strict=True)
     out = Path(sys.argv[2]).resolve()
-    slot = int(sys.argv[3]) if len(sys.argv) > 3 else 3
-    assert slot in range(5)
+    slot = sys.argv[3] if len(sys.argv) > 3 else "3"
+    assert slot in ("0","1","2","3","4","ephemeral")
     report = dict(ok=False, begin=ms(), sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), checks=[])
     with tempfile.TemporaryDirectory(prefix="ob-protocol-") as folder:
         edge = Edge(exe, folder, 17495, OB_LOCAL_ONLY="1", OB_LAB_SLOT=str(slot))

@@ -643,6 +643,8 @@ function efValidateButton(fn,label='校验并预览'){
 function efOnboard(){
  write('efKicker','');write('core','');write('origin',obSampleSite(efData)?'本机模拟':'只读采集');write('efScope','');write('efUpdated','');
  $('efActions').replaceChildren();$('efNotice').hidden=true;
+ const launch=obMarket.consumeLaunch();
+ if(launch?.file)return obProtocolOpen(launch.file);
  if(efMode==='protocol'){if(obProtocolTask){$('efContent').replaceChildren(obProtocolTask.root);return}efMode='choose'}
  obProtocolStop();
  if(efMode==='choose'){obChooseSource();return}
@@ -651,6 +653,7 @@ function efOnboard(){
  const base=efData,existing=base.mode!=='bench'&&!!base.project_id;
  write('efTitle',({form:'填写设备信息',manual:'从手册中提取',table:'导入设备表格',json:'打开工程文件'})[efMode]);
  choose.append(efLink('返回选择方式',()=>efAdd()));
+ if(launch?.protocol)choose.append(obMarket.back());
  const meta=efEl('subhead',choose,efText('先检查内容，确认后才能采集'));
  const pid=efInput(base.project_id||'plant-01'),revision=efInput((base.revision||0)+1,'','number');
  const details=make('details',null,'ob-details');
@@ -661,7 +664,7 @@ function efOnboard(){
  const sample=()=>{text.value=efSampleCsv;file.value=''};
  const metaOf=()=>({project_id:pid.value.trim(),revision:Number(revision.value)});
  if(efMode==='form'||efMode==='manual'){
-   area.append(efQuickForm(metaOf,details,efMode==='manual'))
+   area.append(efQuickForm(metaOf,details,efMode==='manual',launch?.protocol))
  }else if(efMode==='table'){
    file.accept='.xlsx,.csv';
    const open=efEl('drop',efIcon('import',25),efEl('identity',make('b','选择 Excel 或 CSV 点表'),make('small','支持 .xlsx 和 UTF-8 .csv，最多 20,000 个测点。多表工作簿请把工作表命名为“测点”。')),file);
@@ -716,10 +719,10 @@ async function efBase(){
  if(!config?.schema)throw Error('当前工作区没有可编辑的 v2 工程');
  config.revision++;return config
 }
-function efQuickForm(metaOf,details,manual=false){
+function efQuickForm(metaOf,details,manual=false,preferred='modbus-tcp'){
  const wrap=efEl('quick'),box=efEl('proto-config'),s=efData;
  const choices=Object.entries(efProto).filter(([k])=>k!=='tcp-frame'&&(!manual||k.startsWith('modbus-')));
- const protocols=efSelect(choices,'modbus-tcp',render,'接入协议');
+ const protocols=efSelect(choices,preferred,render,'接入协议');
  const exists=!!s.project_id,method=efSelect(exists?[['add','追加到现有工程'],['replace','独立新工程']]:[['replace','独立新工程']],exists?'add':'replace',render,'工程动作');
  wrap.append(efEl('formgrid',efFormItem('接入协议',protocols),efFormItem('工程动作',method)),details,box);
  function render(){
