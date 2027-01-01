@@ -284,7 +284,7 @@ impl App {
         }
         if matches!(
             req.url(),
-            "/storage" | "/flush" | "/export-block" | "/verify-block"
+            "/storage" | "/storage-policy" | "/flush" | "/export-block" | "/verify-block"
         ) {
             let out = match &self.store {
                 None => json!({"enabled":false}),
@@ -294,7 +294,8 @@ impl App {
                         .verify(v["first"].as_u64().unwrap_or(0))
                         .map_err(|_| "读回失败，请检查接收服务和块序号".into()),
                     "/export-block" => store.export(v["first"].as_u64().unwrap_or(0)),
-                    _ => store.status(),
+                    "/storage-policy" => store.save_policy(&v),
+                    _ => store.storage_view(),
                 }
                 .unwrap_or_else(|e| json!({"error":format!("本机归档操作失败：{e}")})),
             };

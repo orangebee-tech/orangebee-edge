@@ -122,7 +122,7 @@ def sources():
 def pack(root):
     root.mkdir(parents=True,exist_ok=True)
     win=root/"Windows";win.mkdir()
-    for f in ["Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","THREE-LICENSE.txt","openui/OPENUI-LICENSE.txt","FIELD.md","QUICKSTART.txt","DESIGN-SYSTEM.md",
+    for f in ["Start-EdgeCloud.cmd","EDGE-CLOUD.md","TIME-SERIES.md","Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","THREE-LICENSE.txt","openui/OPENUI-LICENSE.txt","FIELD.md","QUICKSTART.txt","DESIGN-SYSTEM.md",
               "PROTOCOL-IMPORT.md","pdfjs/LICENSE"]:
         copy(live/f,win/f)
     for name in ("assembly.json","interfaces-preview.json","roster.json",

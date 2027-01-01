@@ -1,6 +1,7 @@
 // Included only for workspaces whose policy requires individual login.
 // The short-lived session stays in this tab, scoped to this origin and port.
 (()=>{
+ window.obProtected=true;
  const original=window.fetch.bind(window);
  const key='orangebee.session';
  function leave(){
@@ -25,14 +26,24 @@
      const account=await identity('me');
      window.obAccount=Object.freeze(account);
      const button=document.createElement('button');
-     button.textContent=account.id+' · 退出账户';
+     document.body.dataset.role=account.role;
+     button.id='obLogout';
+     const name=document.createElement('span');name.textContent=account.id;
+     button.append(name,document.createTextNode('退出账户'));
+     button.setAttribute('aria-label',account.id+' · 退出账户');
      button.type='button';button.title=({owner:'负责人',engineer:'设备工程师',operator:'班组成员',viewer:'查看人员'})[account.role];
-     button.style.cssText='color:#fff;background:#293f50;border:1px solid #4e677a;border-radius:4px;font-size:12px;padding:6px 10px;line-height:1.5;cursor:pointer;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';
+     button.title=account.id+' · '+button.title;
+     button.style.cssText='color:#fff;font-size:12px;line-height:1.5;cursor:pointer;max-width:185px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';
      const place=()=>{
        const parent=document.querySelector(location.pathname==='/bot'?'#bot .obActions':'header .modes');
+       const assistant=location.pathname==='/bot';
+       name.hidden=assistant;
+       button.style.background=assistant?'#293f50':'';
+       button.style.borderRadius='9px';
        (parent||document.body).append(button)
      };
      place();window.addEventListener('ob-screen',place);
+     window.dispatchEvent(new Event('ob-account'));
      button.onclick=async()=>{try{await identity('logout')}finally{leave()}}
    }catch{leave()}
  })

@@ -56,18 +56,18 @@ function productionView(){
  const counterOptions=candidates10();
  const usable=counterOptions.filter(c=>c.ready);
  $('create10').disabled=!usable.length;
- write('source10',efBackend.demo?'本机协议演示':channels[0].device.bench?'本机模拟产线':'现场只读采集');
+ write('source10',efBackend.demo||channels[0].device.bench?'本机模拟':'现场工作区');
  $('trend10').hidden=!selected;
  const list=$('lines10'),evidence=$('evidence10');
  if(!selected){
   stats5('watchStats',[['采集设备',efUnits(boards).active+' / '+efUnits(boards).total],['可用计数测点',usable.length],['持续报警',boards.reduce((sum,b)=>sum+b.alerts,0),'q3'],['未结事件',boards.reduce((sum,b)=>sum+b.pending,0)]]);
-  const ready=usable.length>0,bench=channels[0].device.bench;
+  const ready=usable.length>0;
   const intro=make('div',null,'intro10');
-  intro.append(make('small','01   /   计划与实绩'),make('h2',ready?'选择一处下线计数，开始跟踪进度':bench?'先启动本机产线，读取累计件数':'等待有效的下线计数器'),
-    make('p',ready?'提交计划后从当前计数开始计算新增产量。请确认一个成品只经过这个计数点一次。':bench?'本机模拟设备经回环网络只读采集。启动后选择一个计数点，设置目标和节拍。':'进入设备联调，核对累计计数的单位与范围并启用只读采集。'));
+  intro.append(make('small','01   /   计划与实绩'),make('h2',ready?'选择一处下线计数，开始跟踪进度':'等待有效的下线计数器'),
+    make('p',ready?'提交计划后从当前计数开始计算新增产量。请确认一个成品只经过这个计数点一次。':'暂时没有有效的累计件数，当前产量和进度未知。'));
   list.replaceChildren(intro);
   write('evidenceTitle10','候选计数测点');
-  const table=gridTable(['来源','测点','当前值','操作'],counterOptions.map(({b,p,i,ready,current})=>[b.name,p.name,number5(current,p),ready?action('设为基准',()=>plan10(b.channel,i),'link'):action('设备联调',()=>selectChannel(b.channel,false),'link')]));
+  const table=gridTable(['来源','测点','当前值','操作'],counterOptions.map(({b,p,i,ready,current})=>[b.name,p.name,number5(current,p),ready?action('设为基准',()=>plan10(b.channel,i),'link'):action('查看趋势',()=>obOpenTrend(b.channel,i),'link')]));
   const wrap=make('div',null,'scroll');
   wrap.append(counterOptions.length?table:make('p','未找到单位为件、台、个、套或 pcs 的测点。','hint5'));
   evidence.replaceChildren(wrap)
@@ -168,7 +168,7 @@ async function handover10(){
   const {rows,now}=await request('plant',{production:true,incidents:true});
   if(rows.length!==channels.length)throw Error('设备清单已更新，请刷新');
   const lines=rows.filter(b=>b.shift),events=rows.flatMap(b=>b.incidents.filter(e=>!e.closed).map(e=>({...e,channel:b.channel,name:b.name})));
-  const text=['橙蜂智能　生产与报警交班记录',dt5(now)+'　'+(efBackend.demo?'本机协议演示':channels[0].device.bench?'本机模拟产线':'现场只读采集'),'','生产计划　'+lines.length+' 项'];
+  const text=['橙蜂智能　生产与报警交班记录',dt5(now)+'　'+(efBackend.demo||channels[0].device.bench?'本机模拟':'现场工作区'),'','生产计划　'+lines.length+' 项'];
   for(const b of lines){
    const s=b.shift,p=channels[b.channel].device.points[s.point];
    text.push(s.label+'　'+s.brief,b.name+' / '+p.name+'　起始 '+s.baseline+'，最新 '+(s.reading??'待核实')+'，目标 '+s.target+' '+p.unit+'，节拍 '+s.cycle+' 秒。','开始 '+dt5(s.start)+'　最近采集尝试 '+dt5(s.received))

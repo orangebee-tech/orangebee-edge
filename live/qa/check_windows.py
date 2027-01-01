@@ -11,17 +11,19 @@ def run(exe, isolated=False):
     def ok(s):result["checks"].append(s);print("PASS",s,flush=True)
     with tempfile.TemporaryDirectory(prefix="ob win ")as tmp:
         root=Path(tmp)/"验收 kit";root.mkdir()
-        for f in ["Start-Field.cmd","Start-FieldDemo.cmd","OrangeBee.exe"]:
-            shutil.copyfile(base/f,root/f)
-        ports = (17492, 17491) if isolated else (7472, 7471)
+        shutil.copyfile(base/"OrangeBee.exe",root/"OrangeBee.exe")
+        launchers=[("Start-Field.cmd",7472,17492,False),("Start-FieldDemo.cmd",7471,17491,True)]
         if isolated:
-            # Exercise the same CMD bodies with private ports so the customer's
-            # installed previews and their data directories remain untouched.
-            for filename,default,alternate in [("Start-Field.cmd",7472,ports[0]),("Start-FieldDemo.cmd",7471,ports[1])]:
-                launcher=root/filename
-                contents=launcher.read_bytes()
+            launchers.extend([("Start-Preview.cmd",7481,17493,True),("Start-Market.cmd",7653,17494,False)])
+        for filename,default,alternate,demo in launchers:
+            contents=(base/filename).read_bytes()
+            if isolated:
+                # Change only the ports and demo slot in the private test copy.
+                # Any of the fixed protocol slots may be in use by another preview.
                 assert str(default).encode("ascii") in contents
-                launcher.write_bytes(contents.replace(str(default).encode("ascii"),str(alternate).encode("ascii")))
+                contents=contents.replace(str(default).encode("ascii"),str(alternate).encode("ascii"))
+                contents=contents.replace(b"OB_LAB_SLOT=4",b"OB_LAB_SLOT=ephemeral")
+            (root/filename).write_bytes(contents)
         edge=Edge(root/"OrangeBee.exe",tmp,port=17477)
         identity=[str(root/"OrangeBee.exe"),"--provision",str(base/"examples/roster.json"),str(Path(tmp)/"project")]
         try:
@@ -45,15 +47,18 @@ def run(exe, isolated=False):
             edge.login(pair[0],pair[-1]);edge.close()
             ok("Rust CLI provisioning, no plaintext on disk, existing policy protected, login and logout")
         finally:edge.close();edge.log.close()
-        for cmd,port,demo in [("Start-Field.cmd",ports[0],False),("Start-FieldDemo.cmd",ports[1],True)]:
+        for cmd,default,alternate,demo in launchers:
+            port=alternate if isolated else default
             copy=Edge(root/"OrangeBee.exe",tmp,port=port)
-            if isolated and demo:copy.env["OB_LAB_SLOT"]="3"
+            if isolated and demo:copy.env["OB_LAB_SLOT"]="ephemeral"
             started=False
             try:
                 print("START",cmd,flush=True)
                 with (root/"launcher.log").open("wb") as log:
                     proc=subprocess.run(["cmd.exe","/d","/c",cmd,"--check"],cwd=root,env=copy.env,stdin=subprocess.DEVNULL,stdout=log,stderr=log,timeout=36,creationflags=subprocess.CREATE_NO_WINDOW)
-                assert proc.returncode==0,(cmd,proc.returncode,(root/"launcher.log").read_bytes()[-350:])
+                if proc.returncode:
+                    errors=[(f.name,f.read_bytes()[-315:]) for f in (root/"data").glob("*.err") if f.stat().st_size]
+                    raise AssertionError((cmd,proc.returncode,(root/"launcher.log").read_bytes()[-350:],errors))
                 started=True
                 info=copy.post("/edge")
                 assert info["demo"]==demo and not info["running"] and info["storage"]["retentionHours"]==24
@@ -70,5 +75,15 @@ def run(exe, isolated=False):
                     copy.post("/exit",{"confirm":True})
                     time.sleep(1)
                 copy.log.close()
+        if isolated:
+            cmd="Start-EdgeCloud.cmd"
+            shutil.copyfile(base/cmd,root/cmd)
+            env={**edge.env,"OB_PORT":"17495","OB_CLOUD_PORT":"17496"}
+            proc=subprocess.run(["cmd.exe","/d","/c",cmd,"--check"],cwd=root,env=env,stdin=subprocess.DEVNULL,
+                                capture_output=True,timeout=36,creationflags=subprocess.CREATE_NO_WINDOW)
+            assert not proc.returncode,(cmd,proc.returncode,proc.stderr[-300:])
+            assert (root/"edgecloud-data"/"edge"/"edge.redb").is_file()
+            assert (root/"edgecloud-data"/"cloud"/"cloud.redb").is_file()
+            ok(cmd+" isolated edge and receiver started in separate databases")
     return result
 if __name__=="__main__":Path(sys.argv[2]).write_text(json.dumps(run(sys.argv[1],"--isolated" in sys.argv[3:]),indent=2),"utf-8")

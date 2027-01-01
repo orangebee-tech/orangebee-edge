@@ -8,7 +8,7 @@ function liveView(){
     }
     const r=await fetch('/'+path,{method:'POST',headers:{'X-Edge-Request':'manual','Content-Type':'application/json'},body:JSON.stringify(data),signal:cancel?AbortSignal.any([cancel,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
     if(!r.ok)throw Error('本机服务不可用');
-    const out=await r.json();if(out.error&&path!=='snapshot')throw Error(out.error);
+    const out=await r.json();if(out.error&&path!=='snapshot')throw Object.assign(Error(out.error),{code:out.code});
     return out;
  };
  const status={stopped:'未启动',waiting:'等待首帧',online:'采集中',partial:'有坏值',offline:'已断线',stale:'已过期',lost:'服务不可用'};
@@ -227,6 +227,8 @@ function liveView(){
  };
  all('[data-test]').forEach(b=>b.onclick=()=>control(b.dataset.test));
  const exit=action('退出服务',()=>$('liveExit').showModal());
+ exit.id='obExit';exit.title='退出服务';exit.setAttribute('aria-label','退出服务');
+ exit.replaceChildren(efIcon('power',18));
  document.querySelector('.modes').append(exit);
  $('endLive').onclick=async()=>{
     finished=true;
@@ -234,7 +236,52 @@ function liveView(){
     catch{finished=false;toast('无法确认服务状态，请检查本机进程。')}
  };
  /* navigation */
- const oldGo=go;
+ const help=$('help'),helpHead=help.querySelector('.row'),originalTips=[...help.querySelectorAll('h3,p')];
+  const topics={
+    library:[
+      ['设备管理','点「添加设备」填写连接信息、上传协议文件或导入点表。选择已有设备的「配置与调试」，查看连接参数和测点。'],
+      ['协议市场','按设备类型或标准号寻找可用协议，先试读样例，再决定是否用于本机。'],
+      ['配置工具','批量核对测点、地址与采集周期。需要恢复历史配置时，打开顶部的系统设置。']
+    ],
+    watch:[
+      ['设备状态与实时读数','设备状态显示哪些读数正在更新。打开实时读数，按设备筛选测点，核对数值、单位与更新时间。'],
+      ['趋势分析','选择测点和时间范围。时间段统计仅使用有效值，点击「查看原始值」可检查对应的采样时间与质量。'],
+      ['生产看板','选择累计计数和目标，按班次检查进度。读数中断或计数回退时先核实记录。']
+    ],
+    alarms:[
+      ['当前报警','先看触发时间、影响范围和触发快照。接手表示有人处理，恢复表示条件已解除，两者分开记录。'],
+      ['历史记录','按时间、对象和处理状态查找事件。核对恢复情况后填写处置记录。'],
+      ['报警规则','选择监测值并设置上限和恢复值。没有有效信号时，不能据此判断运行正常。']
+    ],
+    twin:[
+      ['产线总览与历史回放','选择工位查看信号、关联报警与趋势。回放使用现有采样，断流区间留空，模型动作仅作示意。'],
+      ['装配设计','可直接摆放标准件，也可在对话框描述尺寸和安装位置。核对三维预览后再应用，尚无实时信号也可以设计。'],
+      ['工位绑定','为工位选择对应信号组，避免重复关联。工位绑定只保存在当前浏览器。']
+    ],
+    settings:[
+      ['数据存储','区分已入队和已保存的记录。存储策略在下一次正常打开当前归档库时生效。'],
+      ['备份与恢复','配置版本用于核对和恢复配置。完整离线备份还包含工作区内的历史与报警文件。'],
+      ['工作台设置','在这里调整页面切换效果、查看运行版本和账户信息。']
+    ]
+  };
+  // Keep the offline draft instructions local to the configuration tools.
+  $('guide').addEventListener('click',()=>{
+    const area=routes7.get(page7)?.group||'library';
+    const extended=area==='library'&&engineering7.at(-1)[2].some(([id])=>id===page7);
+    helpHead.querySelector('h2').textContent=(groups7.find(([key])=>key===area)?.[1]||'工作台')+'使用指南';
+    const body=extended?originalTips:topics[area].flatMap(([h,p])=>[make('h3',h),make('p',p)]);
+    help.replaceChildren(helpHead,...body);help.scrollTop=0
+  },true);
+  // The motion control has a single user-visible owner in Settings.
+  const preference=$('obMotion').closest('.motion-settings');
+  preference.hidden=true;document.body.append(preference);
+  $('obNewDevice').onclick=()=>efAdd();
+ $('obDeviceTools').onclick=()=>go('engineering');
+ $('obGlobalSettings').onclick=()=>{if(routes7.get(page7)?.group!=='settings')go('storage')};
+ window.addEventListener('ob-account',()=>{
+    if(active==='fieldCenter'&&['edge','device','storage','preferences','versions'].includes(page7))efPull(true)
+  });
+  const oldGo=go;
  function renderDestination7(id,target){
     if(id==='empty7')return emptyView7(target);
     if(id==='market'){write('origin','本机目录');write('core','');return obMarket.open()}
@@ -254,6 +301,8 @@ function liveView(){
  go=target=>{
     if(!routes7.has(target))return;
     const before=page7;
+    if(before==='trend')obTimelineLeave();
+    if(target==='trend')efCurrent=selected5;
     if(before==='market'&&target!=='market')obMarket.leave();
     if(target!=='onboard')obMarket.clearLaunch();
     const id=!channels.length&&needsDevices7(target)?'empty7':base7(target);
@@ -279,6 +328,7 @@ function liveView(){
  let suspended7=null;
  window.addEventListener('ob-screen',e=>{
     if(e.detail==='assistant'){
+      if(page7==='trend')obTimelineLeave();
       suspended7=active;active='assistant';efTurn++;task5++;ticket++;
       efLoading=false;busy=false;scene?.update([],false);
       if(play5){clearInterval(play5);play5=null;write('playTwin','回放')}

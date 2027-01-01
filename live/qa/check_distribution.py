@@ -5,7 +5,7 @@ from zipfile import ZipFile
 
 REQUIRED={"examples/assembly.json","examples/interfaces-preview.json","examples/points.csv","examples/points.xlsx",
     "examples/roster.json","FIELD.md","LICENSE","openui/OPENUI-LICENSE.txt","OrangeBee.exe","OrangeBeeHistory.exe","QUICKSTART.txt",
-    "Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","CHANGELOG.md","RELEASE_NOTES.md","UI-GUIDE.html","DESIGN-SYSTEM.md","THIRD-PARTY.md","THREE-LICENSE.txt",
+    "Start-EdgeCloud.cmd","EDGE-CLOUD.md","TIME-SERIES.md","Start-Market.cmd","PROTOCOL-MARKET.md","Start-Field.cmd","Start-FieldDemo.cmd","Start-Preview.cmd","REPLAY.md","CHANGELOG.md","RELEASE_NOTES.md","UI-GUIDE.html","DESIGN-SYSTEM.md","THIRD-PARTY.md","THREE-LICENSE.txt",
     "pdfjs/LICENSE","PROTOCOL-IMPORT.md",
     "examples/modbus-manual.pdf","examples/registers.xlsx","examples/registers.csv","examples/registers.json",
     "examples/bad-order.txt","examples/fastener.txt","examples/fastener.json",

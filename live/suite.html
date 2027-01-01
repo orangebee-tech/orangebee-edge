@@ -18,7 +18,7 @@
  </div></div>
 </section>
 <section id="watch" class="suite" hidden>
- <div class="worktitle"><h1 id="watchTitle7">实时监控</h1><select id="choose7" aria-label="趋势设备"></select><small id="watchTick"></small><div class="actions"><button id="allBench">启动本机产线</button></div></div>
+ <div class="worktitle"><h1 id="watchTitle7">实时监控</h1><select id="choose7" aria-label="趋势设备"></select><small id="watchTick"></small><div class="actions"><button id="allBench" hidden>启动本机产线</button></div></div>
  <div id="quality8" class="sheet">
   <div class="row"><h2>采集轮次切换</h2><button id="saveQuality">导出复盘</button></div>
   <div id="runChanges8"></div>
@@ -28,13 +28,13 @@
  </div><div class="metrics5" id="watchStats"></div>
 <!-- production -->
 <div id="storage9">
- <div class="sheet" id="storageNone9" hidden><h2>边云同步未启用</h2><p>当前仅保留内存采样。请退出服务，使用本机测试包的 Start-EdgeCloud.cmd 同时启动 Edge 和橙蜂接收服务。</p></div>
+ <div class="sheet" id="storageNone9" hidden><h2>仅保留实时缓存</h2><p>此测试台没有启用本机归档，关闭程序后记录会丢失。可用 Start-Preview.cmd 在独立目录试用持久化与历史查询。</p></div>
  <div id="storageOn9" hidden>
   <div id="notice9" hidden role="alert"></div>
   <div id="flow9">
-   <article><small>01　边缘顺序写入</small><h2 id="edgeName9"></h2><b id="disk9"></b><div class="meter9"><div id="used9"></div></div><p id="keep9"></p></article>
-   <article><small>02　分块压缩</small><h2 id="codec9"></h2><b id="size9"></b><p id="saving9"></p><p id="pending9"></p></article>
-   <article><small>03　橙蜂云接收服务 · 本机</small><h2 id="sync9"></h2><b id="recv9"></b><p id="last9"></p><p id="cloudHint9">按序补传 · 事务提交后确认</p></article>
+   <article><small>本机归档</small><h2 id="edgeName9"></h2><b id="disk9"></b><div class="meter9"><div id="used9"></div></div><p id="keep9"></p></article>
+   <article><small>压缩与封存</small><h2 id="codec9"></h2><b id="size9"></b><p id="saving9"></p><p id="pending9"></p></article>
+   <article><small>云端同步</small><h2 id="sync9"></h2><b id="recv9"></b><p id="last9"></p><p id="cloudHint9">按序补传 · 事务提交后确认</p></article>
   </div>
   <div class="sheet">
    <div class="row"><h2>最近数据块</h2><small id="cloudExport9">最多显示 12 块，支持解压导出与云端读回比对</small><button id="seal9" disabled>立即封块</button></div>
@@ -45,7 +45,7 @@
 </div>
 <div id="allPoints7" class="sheet"><div class="row"><h2 id="count7">全部测点</h2><input type="search" id="filter7" aria-label="搜索测点" placeholder="搜索设备或测点"></div><div id="points7" class="scroll"></div></div>
  <div class="pair5"><div class="sheet"><div class="row"><h2 id="efWatchGroup">设备状态</h2><select id="watchFilter" aria-label="设备筛选"><option value="all">全部设备</option><option value="on">已启动</option><option value="bad">需要关注</option></select></div><div id="devices5" class="scroll"></div></div>
- <div class="sheet detail5"><div class="row"><h2 id="watchName"></h2><button class="link" id="watchLive">设备联调 →</button></div>
+ <div class="sheet detail5"><div class="row"><h2 id="watchName"></h2><button class="link" id="watchLive">实时读数 →</button></div>
  <div class="body5"><div class="row"><select id="traceSelect" aria-label="趋势测点"></select><strong id="traceVal"></strong></div><div id="trace5"></div><div class="scroll" id="watchValues"></div>
  <div class="hint5" id="watchHint"></div><div class="actions"><button id="watchIncident">报警记录</button><button id="watchTwin">定位孪生工位</button></div></div></div></div>
 </section>
@@ -55,7 +55,7 @@
  <div id="rules7" class="pair5"><div class="sheet"><div class="row"><h2>设备上限规则</h2><small>选择设备编辑</small></div><div class="scroll" id="ruleList7"></div></div></div><div class="metrics5" id="alarmStats"></div>
  <div class="pair5"><div class="sheet"><div class="row"><h2>事件列表</h2><select id="alarmDevice" aria-label="报警设备"></select><select id="eventState" aria-label="处理状态"><option value="open">未关闭</option><option value="active">持续中</option><option value="closed">已关闭</option><option value="all">全部记录</option></select></div>
  <div id="alarmRows" class="scroll"></div></div>
- <div class="sheet detail5"><div class="row"><h2>事件处置</h2><button id="alarmLocate" class="link">定位工位 →</button></div><div class="body5"><div id="alarmDetail"></div><div id="alarmProcess"><label id="mappingCheck" hidden><input id="mappingConfirmed" type="checkbox"> 已按变更前点表复核原事件和处置记录</label><input id="alarmNote" maxlength="120" aria-label="接手人或处置记录" placeholder="填写接手人或处置记录"><div class="actions"><button id="ackEvent">接手事件</button><button id="closeEvent" class="primary">关闭事件</button><button id="eventLive">设备联调</button></div></div></div></div></div>
+ <div class="sheet detail5"><div class="row"><h2>事件处置</h2><button id="alarmLocate" class="link">定位工位 →</button></div><div class="body5"><div id="alarmDetail"></div><div id="alarmProcess"><label id="mappingCheck" hidden><input id="mappingConfirmed" type="checkbox"> 已按变更前点表复核原事件和处置记录</label><input id="alarmNote" maxlength="120" aria-label="接手人或处置记录" placeholder="填写接手人或处置记录"><div class="actions"><button id="ackEvent">接手事件</button><button id="closeEvent" class="primary">关闭事件</button><button id="eventLive">查看趋势</button></div></div></div></div></div>
 </section>
 <section id="twin" class="suite" hidden>
  <div class="worktitle"><h1 id="twinTitle7">产线总览</h1><small>焊装一线　/　工位映射</small><div class="actions"><button id="twinLive">回到实时</button></div></div>
@@ -64,7 +64,7 @@
  <div class="sheet cellScene"><div id="yard"><div id="model"></div><div id="tags"></div><div id="sceneControls"><button id="scene_iso">轴测</button><button id="scene_top">俯视</button><button id="scene_showCar">SU7 外观</button><button id="scene_minus">−</button><button id="scene_plus">＋</button><button id="scene_tag" hidden>标签</button><button id="scene_reset" hidden>复位</button></div><div id="sceneTip">正在载入三维模型</div></div>
  <div id="stationBar"></div>
  <div class="play5"><button id="playTwin">回放</button><input type="range" min="0" max="0" value="0" id="scrub" aria-label="回放时间"><strong id="timeTwin">实时</strong></div></div>
- <div class="sheet detail5"><div class="row"><h2 id="stageName"></h2><button id="focusTwin" class="link">聚焦工位</button></div><div class="body5"><div id="stageText"></div><div class="scroll" id="stagePoints"></div><div class="hint5" id="stageHint"></div><div class="actions"><button id="stageWatch">实时监控</button><button id="stageEvents">报警记录</button><button id="stageDevice">设备联调</button></div></div></div></div>
+ <div class="sheet detail5"><div class="row"><h2 id="stageName"></h2><button id="focusTwin" class="link">聚焦工位</button></div><div class="body5"><div id="stageText"></div><div class="scroll" id="stagePoints"></div><div class="hint5" id="stageHint"></div><div class="actions"><button id="stageBindSignal">选择工位信号</button></div><div class="actions" id="stageActions"><button id="stageWatch">实时监控</button><button id="stageEvents">报警记录</button><button id="stageDevice">查看趋势</button></div></div></div></div>
 </section>
 <!-- Shared between production and alarms. A hidden tab would hide and trap the modal. -->
 <dialog id="briefBox10" aria-labelledby="briefTitle10">
@@ -77,10 +77,10 @@
 <label>设备<select id="ruleDevice"></select></label><label>监测点<select id="rulePoint"></select></label><div class="fLine"><label>高于此值触发<input id="ruleHigh" type="number" step="any"></label><label>降至此值恢复<input id="ruleClear" type="number" step="any"></label></div><div class="actions"><button id="dropRule">移除上限</button><button id="tryRule10">试算</button><button id="keepRule" class="primary">保存规则</button></div><p id="suspendedRule" role="status" class="warn10"></p><p id="ruleIssue" role="status"></p><div id="trial10" hidden></div></div>
 <div class="sheet" id="bind5">
   <div class="row">
-    <div class="binding-title"><h2>工位数据源</h2><span id="bindingCount" role="status"></span></div>
+    <div class="binding-title"><h2>工位信号</h2><span id="bindingCount" role="status"></span></div>
     <button type="button" data-close>返回产线总览</button>
   </div>
-  <p id="bindingHint">按产线顺序选择采集组，每组只能绑定一个工位。</p>
+  <p id="bindingHint">为各工位选择信号组，同一组信号只能绑定一个工位。</p>
   <div id="binds"></div>
   <div class="binding-footer">
     <div class="binding-info">

@@ -50,12 +50,19 @@ def verify(edge,lab,tmp,report):
         {"point":{"id":"rpm", "name":"Speed", "unit":"rpm", "offset":0,
                   "type":"u16", "order":"AB", "semantic":"gauge", "scale":1},
          "raw":"0000","expected":0}]}
+    archive=p("/storage")
+    assert archive["enabled"]
+    policy={k:archive["cursor"][k] for k in ("edge","local_only","active_since")}
+    policy.update(confirmed=True,revision=archive["policy"]["revision"],changes={"hours":48})
     login("viewer")
+    assert p("/storage")["policy"]["current"]["hours"]==24
+    p("/storage-policy",policy,negative=True)
     p("/project/protocol-file",probe,negative=True)
     p("/project/protocol-test",offline,negative=True)
     p("/project/control",{**intent,"_actor":"owner"},negative=True)
     p("/exit",{"confirm":True},negative=True)
     login("engineer")
+    p("/storage-policy",policy,negative=True)
     assert p("/project/protocol-file",probe)["text"]=="ABC"
     assert p("/project/protocol-test",offline)["rows"][0]["status"]=="passed"
     passed("local_protocol_read_and_debug_roles")
@@ -79,6 +86,7 @@ def verify(edge,lab,tmp,report):
     assert item["kind"]=="超过上限"
     frozen=p("/project/freeze",{**scope,"point":0})
     login("operator")
+    p("/storage-policy",policy,negative=True)
     p("/project/protocol-file",probe,negative=True)
     p("/project/protocol-test",offline,negative=True)
     p("/project/witness",{**scope,"witness":"operator","freeze":frozen["freeze"],"reference":"loopback","kind":"normal","unit":frozen["unit"],"expected":301,"tolerance":0},negative=True)
@@ -91,6 +99,9 @@ def verify(edge,lab,tmp,report):
     assert all(k not in json.dumps(audit) for k in keys.values())
     passed("operator_verified_and_denials_audited")
     login("owner")
+    assert p("/storage-policy",policy)["ok"]
+    assert p("/storage")["policy"]["pending"]
+    passed("only_owner_can_set_archive_policy")
     edge.select("stop")
     edge.close()
     auth.rename(root/"old-policy.json")
@@ -102,7 +113,7 @@ def main():
     result={"sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"start":ms(),"checks":[]}
     lab=Lab();lab.ports.update(mb=15026,http=18097)
     with tempfile.TemporaryDirectory(prefix="ob-access-")as tmp:
-        edge=Edge(exe,tmp,17456)
+        edge=Edge(exe,tmp,17456,OB_LOCAL_ONLY="1")
         try:
             lab.start(False);verify(edge,lab,tmp,result);result["ok"]=True
         finally:

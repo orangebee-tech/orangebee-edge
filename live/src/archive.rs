@@ -293,12 +293,169 @@ struct Checkpoint {
     errors: u64,
     stopping: bool,
 }
+// Preferences live alongside one archive, never in the exported device map.
+// Existing launches may pin individual values. A changed preference only
+// becomes effective the next time this archive is opened by the service.
+const POLICY_FIELDS: [(&str, &str); 5] = [
+    ("hours", "OB_KEEP_HOURS"),
+    ("quota_mib", "OB_QUOTA_MIB"),
+    ("encoding", "OB_ARCHIVE_MODE"),
+    ("level", "OB_ZLIB_LEVEL"),
+    ("seconds", "OB_BLOCK_SECONDS"),
+];
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct StoragePolicy {
+    revision: u64,
+    values: serde_json::Map<String, Value>,
+}
+
+impl StoragePolicy {
+    fn read(data: Option<&[u8]>) -> Result<Self> {
+        Ok(match data {
+            None => Self::default(),
+            Some(bytes) => serde_json::from_slice(bytes)?,
+        })
+    }
+    fn locked() -> Vec<&'static str> {
+        POLICY_FIELDS
+            .iter()
+            .filter_map(|(field, var)| env::var_os(var).map(|_| *field))
+            .collect()
+    }
+    fn current(c: &Config) -> Value {
+        json!({"hours":c.keep/3_600_000,"quota_mib":c.quota/1_048_576,
+            "encoding":if c.packed {"packed"} else {"journal"},"level":c.level,"seconds":c.span/1000})
+    }
+    fn effective(&self, c: &Config, locks: &[&str]) -> Result<Value> {
+        let mut values = Self::current(c);
+        for (key, val) in &self.values {
+            if !POLICY_FIELDS.iter().any(|(name, _)| name == key) {
+                return Err("存储策略中存在未知设置".into());
+            }
+            if !locks.contains(&key.as_str()) {
+                values[key] = val.clone();
+            }
+        }
+        for (k, high) in [
+            ("hours", 8760),
+            ("quota_mib", 1_048_576),
+            ("seconds", 3600),
+            ("level", 9),
+        ] {
+            if !values[k].as_u64().is_some_and(|n| (1..=high).contains(&n)) {
+                return Err(format!("存储设置 {k} 需为 1 至 {high} 的整数").into());
+            }
+        }
+        if !matches!(values["encoding"].as_str(), Some("journal" | "packed")) {
+            return Err("请选用顺序日志或内存压缩".into());
+        }
+        Ok(values)
+    }
+    fn apply(&self, c: &mut Config) -> Result<()> {
+        if self.values.is_empty() {
+            return Ok(());
+        }
+        let values = self.effective(c, &Self::locked())?;
+        c.keep = values["hours"].as_u64().ok_or("保留时长无效")? * 3_600_000;
+        c.quota = values["quota_mib"].as_u64().ok_or("存储配额无效")? * 1_048_576;
+        c.span = values["seconds"].as_u64().ok_or("封存周期无效")? * 1000;
+        c.level = values["level"].as_u64().ok_or("压缩级别无效")? as u32;
+        c.packed = values["encoding"] == "packed";
+        Ok(())
+    }
+}
+
+impl Store {
+    fn policy(&self) -> Result<Value> {
+        let rd = self.db.begin_read()?;
+        let meta = rd.open_table(META)?;
+        let saved = StoragePolicy::read(meta.get("storage-policy")?.as_ref().map(|v| v.value()))?;
+        let locks = StoragePolicy::locked();
+        let current = StoragePolicy::current(&self.config);
+        let next = saved.effective(&self.config, &locks)?;
+        Ok(
+            json!({"revision":saved.revision,"current":current,"next":next,"locked":locks,
+                  "pending":next!=current}),
+        )
+    }
+    fn save_policy(&self, input: &Value) -> Result<Value> {
+        if input["confirmed"] != true {
+            return Err("请预览并确认存储策略变更".into());
+        }
+        let tx = self.db.begin_write()?;
+        let state = cursor(&tx)?;
+        let mut meta = tx.open_table(META)?;
+        let mut saved =
+            StoragePolicy::read(meta.get("storage-policy")?.as_ref().map(|v| v.value()))?;
+        if input["revision"].as_u64() != Some(saved.revision)
+            || input["edge"] != state.edge
+            || input["active_since"].as_u64() != Some(state.active_since)
+            || input["local_only"].as_bool() != Some(state.local_only)
+        {
+            return Err("工作区或策略已更新，请刷新并重新核对".into());
+        }
+        let locks = StoragePolicy::locked();
+        let old = saved.effective(&self.config, &locks)?;
+        let changes = input["changes"]
+            .as_object()
+            .filter(|v| !v.is_empty())
+            .ok_or("没有待保存的变更")?;
+        for (key, value) in changes {
+            if locks.contains(&key.as_str()) {
+                return Err("启动配置已指定该参数，请由部署人员修改".into());
+            }
+            saved.values.insert(key.clone(), value.clone());
+        }
+        let next = saved.effective(&self.config, &locks)?;
+        if next == old {
+            return Err("存储策略没有变化".into());
+        }
+        if next["hours"].as_u64() < old["hours"].as_u64()
+            && input["allow_shorter_retention"] != true
+        {
+            return Err("缩短保留时间可能清理旧数据，请先确认".into());
+        }
+        if changes.contains_key("quota_mib")
+            && next["quota_mib"].as_u64().unwrap_or(0) * 1_048_576
+                < state
+                    .stored
+                    .saturating_add(state.journal)
+                    .saturating_add(4096)
+        {
+            return Err("配额小于当前数据用量及必要余量，请增大配额".into());
+        }
+        saved.revision = saved.revision.checked_add(1).ok_or("策略版本超限")?;
+        meta.insert("storage-policy", serde_json::to_vec(&saved)?.as_slice())?;
+        drop(meta);
+        tx.commit()?;
+        Ok(json!({"ok":true,"revision":saved.revision,"next":next}))
+    }
+}
+
+impl Archive {
+    pub fn storage_view(&self) -> Result<Value> {
+        let mut v = self.status()?;
+        v["policy"] = self.store.policy()?;
+        v["database"] = json!(if self.store.config.token.is_empty() {
+            "local.redb"
+        } else {
+            "edge.redb"
+        });
+        Ok(v)
+    }
+    pub fn save_policy(&self, input: &Value) -> Result<Value> {
+        self.store.save_policy(input)
+    }
+}
+
 struct Store {
     db: Database,
     config: Config,
 }
 impl Store {
-    fn new(p: &Path, config: Config) -> Result<Self> {
+    fn new(p: &Path, mut config: Config) -> Result<Self> {
         let db = open_db(p)?;
         let tx = db.begin_write()?;
         let mut s = cursor(&tx)?;
@@ -322,6 +479,11 @@ impl Store {
         tx.open_table(DATA)?;
         tx.open_table(INDEX)?;
         tx.open_table(OPEN)?;
+        {
+            let meta = tx.open_table(META)?;
+            StoragePolicy::read(meta.get("storage-policy")?.as_ref().map(|v| v.value()))?
+                .apply(&mut config)?;
+        }
         // Resume even an underfilled journal after a process restart.
         seal(&tx, &mut s, now(), config.level)?;
         prune(&tx, &mut s, now(), config.keep)?;
@@ -1026,6 +1188,57 @@ mod tests {
         }
     }
     #[test]
+    fn storage_policy_is_confirmed_versioned_and_applied_only_on_reopen() {
+        let p = Temp::new();
+        let store = p.open();
+        let state = store.current().unwrap();
+        let mut v = json!({"edge":state.edge,"active_since":state.active_since,"local_only":state.local_only,
+            "revision":0,"confirmed":false,"changes":{"hours":12,"level":6,"encoding":"packed","quota_mib":2}});
+        assert!(store.save_policy(&v).is_err());
+        v["confirmed"] = json!(true);
+        assert!(store.save_policy(&v).is_err());
+        v["allow_shorter_retention"] = json!(true);
+        let mut bad = v.clone();
+        for patch in [
+            json!({"quota_mib":0}),
+            json!({"hours":1.5}),
+            json!({"level":10}),
+            json!({"seconds":0}),
+            json!({"encoding":"raw"}),
+            json!({"token":"no"}),
+        ] {
+            bad["changes"] = patch;
+            assert!(store.save_policy(&bad).is_err());
+        }
+        bad = v.clone();
+        bad["local_only"] = json!(!state.local_only);
+        assert!(store.save_policy(&bad).is_err());
+        assert_eq!(store.save_policy(&v).unwrap()["revision"], 1);
+        assert!(store.save_policy(&v).is_err());
+        assert_eq!(store.config.keep, 86_400_000);
+        assert!(store.policy().unwrap()["pending"] == true);
+        drop(store);
+        let reopened = p.open();
+        assert!(reopened.config.packed);
+        assert_eq!(reopened.config.level, 6);
+        assert_eq!(reopened.config.keep, 43_200_000);
+        assert_eq!(reopened.policy().unwrap()["pending"], false);
+        assert_eq!(reopened.current().unwrap().last, 0);
+    }
+    #[test]
+    fn deployment_limits_override_only_the_pinned_fields() {
+        let p = Temp::new();
+        let s = p.open();
+        let policy = StoragePolicy::read(Some(
+            br#"{"revision":1,"values":{"encoding":"packed","level":9,"hours":168}}"#,
+        ))
+        .unwrap();
+        let v = policy.effective(&s.config, &["level", "hours"]).unwrap();
+        assert_eq!(v["level"], 3);
+        assert_eq!(v["hours"], 24);
+        assert_eq!(v["encoding"], "packed");
+    }
+    #[test]
     fn archived_doubles_roundtrip_exactly() {
         let p = Temp::new();
         let store = p.open();
@@ -1298,6 +1511,78 @@ fn reversed_rows(payload: &[u8]) -> impl Iterator<Item = &[u8]> {
     })
 }
 
+// A page may end midway through a bucket. Preserve enough information for a
+// client to combine adjacent pages without averaging averages or mixing revisions.
+#[derive(Serialize, Default)]
+struct WindowStats {
+    time: u64,
+    until: u64,
+    revision: u64,
+    profile: String,
+    group: String,
+    unit: String,
+    name: String,
+    total: u64,
+    valid: u64,
+    min: Option<f64>,
+    max: Option<f64>,
+    mean: Option<f64>,
+    first_ms: u64,
+    last_ms: u64,
+}
+type Windows = std::collections::BTreeMap<(u64, u64, String, String, String), WindowStats>;
+
+fn add_window(
+    windows: &mut Windows,
+    row: &Value,
+    i: usize,
+    t: u64,
+    interval: u64,
+    since: u64,
+    until: u64,
+) -> Result<()> {
+    let bucket = t / interval * interval;
+    let revision = row["revision"].as_u64().ok_or("记录缺少配置版本")?;
+    let profile = row["profile_sha256"]
+        .as_str()
+        .filter(|v| !v.is_empty())
+        .ok_or("记录缺少配置标识")?;
+    let group = row["group_id"].as_str().ok_or("记录缺少测点组标识")?;
+    let unit = row["points"][i][1].as_str().unwrap_or("");
+    let key = (
+        bucket,
+        revision,
+        profile.to_owned(),
+        group.to_owned(),
+        unit.to_owned(),
+    );
+    let w = windows.entry(key).or_insert_with(|| WindowStats {
+        time: bucket.max(since),
+        until: bucket.saturating_add(interval).min(until),
+        revision,
+        profile: profile.to_owned(),
+        group: group.to_owned(),
+        unit: unit.to_owned(),
+        name: row["points"][i][0].as_str().unwrap_or("").to_owned(),
+        first_ms: t,
+        last_ms: t,
+        ..Default::default()
+    });
+    w.first_ms = w.first_ms.min(t);
+    w.last_ms = w.last_ms.max(t);
+    w.total += 1;
+    if row["quality"][i] == "good" {
+        if let Some(value) = row["values"][i].as_f64().filter(|n| n.is_finite()) {
+            w.valid += 1;
+            let n = w.valid as f64;
+            w.mean = Some(w.mean.unwrap_or(0.0) * ((n - 1.0) / n) + value / n);
+            w.min = Some(w.min.map_or(value, |m| m.min(value)));
+            w.max = Some(w.max.map_or(value, |m| m.max(value)));
+        }
+    }
+    Ok(())
+}
+
 // Point queries use (project, asset, tag) rather than a mutable channel index.
 // Filter blocks by measured time bounds, never by an assumed monotone clock.
 // Cursor and both storage tiers belong to one read transaction. Pin the high
@@ -1305,9 +1590,15 @@ fn reversed_rows(payload: &[u8]) -> impl Iterator<Item = &[u8]> {
 impl Archive {
     pub fn series(&self, d: &crate::bus::Device, v: &Value) -> Result<Value> {
         static READER: Mutex<()> = Mutex::new(());
-        let _guard = READER
-            .try_lock()
-            .map_err(|_| "另一条曲线正在读取，请稍候")?;
+        let _guard = match READER.try_lock() {
+            Ok(guard) => guard,
+            Err(std::sync::TryLockError::WouldBlock) => {
+                return Ok(json!({"error":"另一条曲线正在读取，请稍候","code":"series_busy"}))
+            }
+            Err(std::sync::TryLockError::Poisoned(_)) => {
+                return Err("历史读取异常，请检查服务".into())
+            }
+        };
         let p = d.plan.as_ref().ok_or("按测点查询需使用 v2 工程")?;
         let tag = v["tag"]
             .as_str()
@@ -1319,6 +1610,14 @@ impl Archive {
             .filter(|(a, b)| b > a && b - a <= 31 * 86400000)
             .ok_or("请选择有效的起止时间，单次最多 31 天")?;
         let take = v["take"].as_u64().unwrap_or(500).clamp(1, 1000) as usize;
+        let interval = match v.get("bucket_ms") {
+            None => 0,
+            Some(n) => n
+                .as_u64()
+                .filter(|n| matches!(n, 0 | 1000 | 60000 | 300000 | 3600000))
+                .ok_or("请选择原始记录、1 秒、1 分钟、5 分钟或 1 小时")?,
+        };
+        let mut windows = Windows::new();
         let rd = self.store.db.begin_read()?;
         let cursor: Cursor = serde_json::from_slice(
             rd.open_table(META)?
@@ -1364,14 +1663,18 @@ impl Archive {
                     .as_array()
                     .and_then(|l| l.iter().position(|v| v == tag))
                 {
-                    rows.push(json!({"id":id,"time":t,"source_ms":row["source_ms"][i],"received_ms":row["received_ms"][i],
+                    if interval > 0 {
+                        add_window(&mut windows, &row, i, t, interval, since, until)?;
+                    } else {
+                        rows.push(json!({"id":id,"time":t,"source_ms":row["source_ms"][i],"received_ms":row["received_ms"][i],
                         "revision":row["revision"],"group":row["group_id"],"runtime":row["runtime"],"epoch":row["epoch"],"seq":row["seq"],
                         "profile":row["profile_sha256"],"period_ms":row["period_ms"],"name":row["points"][i][0],
                         "unit":row["points"][i][1],"us":row["us"],"raw":row["raw"][i],"value":row["values"][i],
                         "quality":row["quality"][i],"status":row["status_code"][i]}));
+                    }
                 }
             }
-            Ok(rows.len() >= take || scanned >= 6000)
+            Ok(rows.len() >= take || windows.len() >= take || scanned >= 6000)
         };
         for entry in open.range(..before)?.rev() {
             if visit(entry?.1.value(), &mut earliest, None)? {
@@ -1424,6 +1727,7 @@ impl Archive {
         }
         Ok(
             json!({"project":p.project,"asset":p.asset.id,"tag":tag,"since":since,"until":until,"rows":rows,
+            "bucket_ms":interval,"buckets":windows.into_values().rev().collect::<Vec<_>>(),
             "watermark":mark,"floor":base,"aged_out":expired,"expired":cursor.expired,"before":earliest,
             "more":more&&earliest>cursor.expired+1&&earliest<before,"scanned":scanned,"blocks_checked":examined,
             "rejected":cursor.rejected+cursor.admission_rejected+cursor.storage_errors,"interruptions":cursor.interruptions,"missed":self.sink.signals.missed.load(Ordering::Relaxed)}),
@@ -1435,6 +1739,35 @@ impl Archive {
 mod series_tests {
     use super::*;
 
+    #[test]
+    fn windows_keep_unknown_values_and_version_boundaries() {
+        let mut windows = Windows::new();
+        for (t, q, v, rev) in [
+            (3, "offline", None, 1),
+            (500, "good", Some(0.0), 1),
+            (600, "bad_source", Some(77.0), 1),
+            (800, "good", Some(4.0), 1),
+            (900, "good", Some(22.0), 2),
+            (1200, "offline", None, 2),
+        ] {
+            let row = json!({"group_id":"pressure","revision":rev,"profile_sha256":"example",
+                "points":[["表压","MPa"]],"quality":[q],"values":[v]});
+            add_window(&mut windows, &row, 0, t, 1000, 3, 1550).unwrap();
+        }
+        let out: Vec<_> = windows.into_values().collect();
+        assert_eq!(out.len(), 3);
+        assert_eq!(
+            (out[0].time, out[0].until, out[0].total, out[0].valid),
+            (3, 1000, 4, 2)
+        );
+        assert_eq!(
+            (out[0].min, out[0].mean, out[0].max),
+            (Some(0.0), Some(2.0), Some(4.0))
+        );
+        assert_eq!(out[1].mean, Some(22.0));
+        assert_eq!((out[2].time, out[2].until, out[2].valid), (1000, 1550, 0));
+        assert!(out[2].min.is_none() && out[2].mean.is_none() && out[2].max.is_none());
+    }
     #[test]
     fn ids_are_exact_and_asset_selection_is_never_inferred() {
         for id in [1, 2, 10, 99999, u64::MAX] {

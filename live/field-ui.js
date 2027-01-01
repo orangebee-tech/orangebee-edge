@@ -1,14 +1,15 @@
 
 // OrangeBee Edge / physical assets and acquisition groups. The browser never
 // connects to an OT peer. It only renders and approves immutable local drafts.
-const efPages=['edge','onboard','sources','assets','tags','strategy','diagnose','versions','watch','signals','inspect'];
-const efTitles=['接入总览','添加设备','数据源','设备资产','测点清单','采集策略','联调诊断','部署运维','设备状态','实时读数','接入详情'];
+const efPages=['edge','onboard','sources','assets','tags','strategy','diagnose','versions','watch','signals','inspect','device','trend','storage','preferences'];
+const efTitles=['设备管理','添加设备','数据源','设备资产','测点清单','采集策略','联调诊断','备份与恢复','设备状态','实时读数','接入详情','设备详情','趋势分析','数据存储','工作台设置'];
 const efQuality={bad_unit:'单位不符',substituted:'源值已替代',good:'有效',bad_decode:'解码失败',bad_type:'类型不符',bad_source:'源端坏质量',uncertain:'不确定',missing:'字段缺失',expired:'数据过期',bad_segment:'地址段异常',bad_time:'源时钟异常',missing_time:'缺少源时间',time_conflict:'同一时间值冲突',out_of_order:'时间倒退',counter_reset:'计数回退',out_of_range:'超出量程',awaiting_message:'等待新消息',offline:'断线'};
 const efState={stopped:'未启动',online:'正常',waiting:'等待首帧',partial:'数据异常',offline:'连接中断',stale:'已过期'};
 const efRoute={existing:'复用已有系统',gateway:'通过网关',direct:'直连设备'};
 const efRouteText=d=>d?.source?.route==='sample'?'样本回放':efRoute[d?.source?.route]||(d?.protocol==='pi-web-api'?efRoute.existing:'路径待标注');
 const efProto={'pi-web-api':'AVEVA PI Web API','modbus-tcp':'Modbus TCP','modbus-rtu':'Modbus RTU','s7':'Siemens S7','opc-ua':'OPC UA','https-json':'HTTPS JSON','http-json':'HTTP JSON','mqtt-json':'MQTT JSON','sparkplug-b':'Sparkplug B','tcp-frame':'TCP 定长帧'};
 const efIconPath={
+ power:'M12 2v10M6.5 5.5a9 9 0 1 0 11 0',
  asset:'M3 21V7h6v5l6-4v4l6-4v13H3ZM5 7V3h3v4M7 16v1m5-1v1m5-1v1',
  stack:'m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5',
  bolt:'M2 12h5l3-9 4 18 3-9h5',
@@ -112,17 +113,17 @@ function efNavigate(r,target='diagnose',index=0){
 function efAdd(mode='choose'){efDraft=null;if(page7==='onboard'){efMode=mode;efOnboard()}else{efNextMode=mode;go('onboard')}}
 function efActionBar(){
  const area=$('efActions'),s=efData,group=s.rows[efCurrent];area.replaceChildren();
+ if(['device','storage','preferences','trend'].includes(page7))return;
  if(page7==='inspect'){
    if(s.project_id)area.append(efBtn('交付检查',efDelivery,'','check'));
    if(s.demo)area.append(efBtn('故障演练',efExercise,'','bolt'));
    if(s.mode==='bench')area.append(efBtn('设备模板',()=>go('library'),'','book'));
-   area.append(efBtn('导入点表',()=>efAdd('table'),'','import'),efBtn('新增接入',()=>efAdd('form'),'primary','plus'))
+   area.append(efBtn('导入点表',()=>efAdd('table'),'','import'),efBtn('添加设备',()=>efAdd(),'primary','plus'))
  }else if(page7==='onboard'){
    return
  }else if(page7==='versions'){
-   if(s.project_id)area.append(efBtn('交付检查',efDelivery,'','check'),efBtn('对照记录',()=>efProofs(),'','book'));
-   if(s.mode!=='bench'&&s.rows.length)area.append(efBtn('导出当前工程',efExport,'','download'));
-   area.append(efBtn('导入新版本',()=>efAdd('json'),'primary','import'))
+   if(s.mode!=='bench'&&s.rows.length&&(!s.protected||['owner','engineer'].includes(window.obAccount?.role)))area.append(efBtn('导出当前配置',efExport,'','download'));
+   if(s.mode==='site'&&runningRole())area.append(efBtn('导入配置',()=>efAdd('json'),'primary','import'))
  }else if(group){
    if(page7==='diagnose'&&group?.protocol==='pi-web-api')area.append(efBtn('比对 PI 原始历史',()=>efPiHistory(efData.rows[efCurrent])));
    if(page7==='diagnose'&&s.project_id)area.append(efBtn('对照记录',()=>efProofs(),'','check'));
@@ -130,7 +131,7 @@ function efActionBar(){
    if(page7==='diagnose')area.append(efBtn('查历史',()=>efShowHistory(s.rows[efCurrent]),'','book'));
    if(s.mode!=='bench'&&['diagnose','strategy','sources','assets'].includes(page7))area.append(efBtn('编辑工程',efEdit,'','edit'));
    if(page7==='tags')area.append(efBtn('导入点表',()=>efAdd('table'),'primary','import'));
-   if(page7!=='diagnose'&&page7!=='tags')area.append(efBtn('新增接入',()=>efAdd('form'),'primary','plus'))
+   if(page7!=='diagnose'&&page7!=='tags')area.append(efBtn('添加设备',()=>efAdd(),'primary','plus'))
  }
 }
 function efOpen(target){
@@ -146,12 +147,13 @@ function efOpen(target){
  return efPull(true)
 }
 async function efPull(force=false){
- if(active!=='fieldCenter'||finished||(!force&&(efLoading||document.hidden||$('efDialog').open||['onboard','versions'].includes(page7))))return;
+ if(active!=='fieldCenter'||finished||(!force&&(efLoading||document.hidden||$('efDialog').open||['onboard','versions','preferences','trend'].includes(page7))))return;
  const turn=++efTurn,page=page7;
  efLoading=true;
  try{
    const daily=obDailyPage(page);
-   const data=await request('edge',daily?{daily:true}:{channel:efCurrent},daily?5000:10000);
+   if(page==='storage'){await obStorageRead(turn,force);return}
+   const data=await request('edge',daily||page==='trend'||page==='preferences'?{daily:true}:{channel:efCurrent},daily?5000:10000);
    if(turn!==efTurn||page!==page7)return;
    if((efBackend.digest&&(efBackend.digest!==data.digest||efBackend.session!==data.session))||(efData&&efData.session!==data.session)){location.reload();return}
    efData=data;const r=data.rows[efCurrent]||data.rows[0];efCurrent=r?.channel??0;
@@ -175,17 +177,19 @@ async function efPull(force=false){
    if(turn!==efTurn||page!==page7)return;
    $('plantLost').hidden=true;
    write('efKicker',(data.demo?'本机协议演示':data.mode==='bench'?'设备测试台':data.mode==='file'?'文件模式':'现场工作区')+(data.project_id?'　/　'+data.project_id+'　·　R'+data.revision:''));
-   write('origin',data.demo||data.mode==='bench'?'本机模拟数据':'现场工程');
+   write('origin',data.demo||data.mode==='bench'?'本机模拟':page==='trend'?'现场工作区':'现场工程');
    write('efUpdated','更新于 '+efDate(data.now));
    write('efScope',data.demo?'本机模拟数据 · Modbus TCP / HTTP JSON · 仅回环地址':data.mode==='bench'?'本机测试台 · 不连接现场设备':'仅按确认范围读取 · 测点时钟采用本机时区');
    if(force)efActionBar();
    if(page==='onboard'){efOnboard();return}
-   if(page==='versions'){efVersions();return}
+   if(page==='versions'){write('efKicker','系统设置');write('efScope','');efVersions();return}
+   if(page==='trend'){obTimeline(data);return}
+   if(page==='preferences'){obPreferences(data);return}
    if(!r){$('efContent').replaceChildren(efEmpty('还没有接入设备','导入已有点表，或选用协议模板。校验工程不会连接现场设备。',efBtn('建立第一个接入',()=>efAdd('form'),'primary','plus')));return}
    const prior=[...$('efContent').querySelectorAll('button')],focused=document.activeElement,position=prior.indexOf(focused);
    if(!force&&(efPointerDown||$('efDialog').open||$('efContent').querySelector(':is(input,select,textarea):focus')))return;
    const scrolls=[...$('efContent').querySelectorAll('div')].map(n=>n.scrollLeft);
-   if(page==='inspect')efHome();else if(page==='diagnose')efDiagnose();else efBrowse();
+   if(page==='device')obDeviceDetail(r);else if(page==='inspect')efHome();else if(page==='diagnose')efDiagnose();else efBrowse();
    if(!force){
       [...$('efContent').querySelectorAll('div')].forEach((n,i)=>{if(scrolls[i])n.scrollLeft=scrolls[i]});
       const next=$('efContent').querySelectorAll('button')[position];
@@ -205,7 +209,7 @@ async function efPull(force=false){
 let efPointerDown=false;
 $('efContent').addEventListener('pointerdown',()=>efPointerDown=true);
 for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,()=>efPointerDown=false);
-setInterval(()=>{if((obDailyPage(page7)||!efPointerDown&&!document.querySelector('#efContent :is(input, select, textarea):focus')))efPull()},2000);
+setInterval(()=>{if((obDailyPage(page7)||!efPointerDown&&!document.querySelector(':is(#efContent,#efActions) :is(input, select, textarea):focus')))efPull()},2000);
 
 function efPlot(samples,index){
  const series=samples.map(r=>r.values[index]),v=series.filter(Number.isFinite);
@@ -268,13 +272,13 @@ function efHome(){
  const retiring=efStopLine(s.rows);
  if(retiring)nodes.push(efNote(retiring,'neutral'));
  if(a?.capacity?.warning&&a.capacity.state!=='unreliable'){
-    nodes.push(efEl('callout',efIcon('info'),efText(a.capacity.summary),efText(a.capacity.detail),efLink('核对配额',()=>go('versions'))))
+    nodes.push(efEl('callout',efIcon('info'),efText(a.capacity.summary),efText(a.capacity.detail),efLink('核对配额',()=>go('storage'))))
  }
  if(cur?.recovered_unclean){
     nodes.push(efNote('上次归档未正常关闭，已恢复到已提交的数据。退出前的在途帧可能缺失，请核对源端记录。'))
  }
  if(cur?.last_loss_ms&&!a?.missed){
-    nodes.push(efEl('callout',efIcon('info'),efText('最近确认漏存'),efText(efDate(cur.last_loss_ms,true)),efLink('查看存储记录',()=>go('versions'))))
+    nodes.push(efEl('callout',efIcon('info'),efText('最近确认漏存'),efText(efDate(cur.last_loss_ms,true)),efLink('查看存储记录',()=>go('storage'))))
  }
  if(issue){
     nodes.push(efNote(a.error||a.writeIssue||a.syncIssue||'有采集帧未保存，请检查存储队列','ef-error'))
@@ -312,7 +316,7 @@ function efHome(){
  if(s.mode!=='bench')rowActions.append(efBtn(r.running?'停止本组':'启动本组',()=>efConfirm([r],!r.running),'',r.running?'stop':'run'));
  rowActions.append(efBtn('测点明细',()=>efNavigate(r,'diagnose'),'ef-blue','arrow'));detail.append(rowActions);
  right.append(detail);nodes.push(efEl('home-grid',list,right));
- const pipe=efBlock('数据流向',null,efLink('查看部署与存储 →',()=>go('versions')));
+ const pipe=efBlock('数据流向',null,efLink('查看数据存储 →',()=>go('storage')));
  const flow=(icon,title,text,kind)=>efEl('step '+kind,efIcon(icon,22),efEl('identity',make('b',title),make('small',text)));
  pipe.append(efEl('pipeline',
     flow('cable','设备连接',s.sources+' 个数据源 · '+s.running+' 组在采集',errors.length?'warn':''),
@@ -351,11 +355,11 @@ function efConfirm(rows,start){
    lbl.lastChild.textContent='服务重启后自动恢复本次采集';
    efDialog((start?'启动采集':'停止采集')+' · '+devices.length+' 台设备',obNode('names',obText(names)),
       efNote(start?(isDemo?'只读取本机模拟设备。':'只读取设备，不写入。请确认已授权下方读取范围。'):'停止后，实时读数将隐藏。已保存的历史和核对记录会保留。',start?'neutral':'warn'),
-      isDemo||!start?details:groups,start&&!isDemo?lbl:null,efEl('dialog-actions',efBtn('取消',()=>$('efDialog').close()),submit));return
+      isDemo||!start?details:groups,start&&!isDemo&&runningRole()?lbl:null,efEl('dialog-actions',efBtn('取消',()=>$('efDialog').close()),submit));return
  }
  efDialog((start?'启动':'停止')+' '+rows.length+' 个采集组',
    efNote(start?(isDemo?'仅访问本机协议测试台，不会访问生产网络。':'请确认设备地址、站号、只读范围与负载均已获现场授权。此操作不写入设备。'):'选中组一起停采，当前读数失效并撤销重启授权。已发出的请求可能仍会返回，旧结果会被忽略。已归档数据按保留策略留存。',start?'neutral':'warn'),
-   groups,start?lbl:null,efEl('dialog-actions',efBtn('取消',()=>$('efDialog').close()),submit))
+   groups,start&&runningRole()?lbl:null,efEl('dialog-actions',efBtn('取消',()=>$('efDialog').close()),submit))
 }
 function efExercise(){
  const s=efData;
@@ -500,7 +504,7 @@ function efPoint(r,i){
     efKV('语义',({gauge:'连续量',counter:'累计计数器',state:'状态'})[pt.semantic]||'未指定'),
     ...(pt.origin?[efKV('手册来源',pt.origin.document+' · 第 '+pt.origin.line+' 行'),make('pre',pt.origin.header+'\n'+pt.origin.excerpt),efKV('确认方式',efExtraction(pt.origin.extraction)+' · 已核对'+(pt.origin.corrected?.length?' · 修订 '+pt.origin.corrected.join('、'):''))]:[]),
     efKV('最后一次有效读数',last?efNum(last[1])+' '+pt.unit+' · '+efDate(last[0],true):'—'),
-    efNote('最后有效值仅供历史核对，不会填充当前值。','neutral'),efEl('dialog-actions',r.protocol==='pi-web-api'?efBtn('比对 PI 原始历史',()=>efPiHistory(r,i)):null,pt.id&&efData.storage?.enabled?efBtn('按时间查曲线',()=>efSeries(r,i),'','clock'):null,efBtn('看趋势',()=>{$('efDialog').close();efNavigate(r,'trend',i)},'primary')))
+    efNote('最后有效值仅供历史核对，不会填充当前值。','neutral'),efEl('dialog-actions',r.protocol==='pi-web-api'?efBtn('比对 PI 原始历史',()=>efPiHistory(r,i)):null,efBtn('查看趋势',()=>efSeries(r,i),'primary','clock')))
 }
 
 async function efShowHistory(r,before){
@@ -535,67 +539,33 @@ async function efEdit(){
  config.revision++;efDraft=config;efNextMode='json';go('onboard')
 }
 function efVersions(){
- const s=efData,a=s.storage,log=efLog||{},h=a?.cursor;
- const version=efBlock('工程版本',s.project_id||'未部署');
- const state=efBlock('本机归档',a?.mode==='sync'?'已启用同步':a?'仅本机保留':'未启用');
+ const s=efData,log=efLog||{};
+ const version=efBlock('设备配置版本',s.project_id||'未部署');
+ const state=efBlock('备份范围','当前工作区');
  if(s.mode==='bench'){
    version.append(efEl('panel',efNote('设备测试台只用于临时联调。要持久部署，请使用安装包中的「现场工作区」。','neutral')))
  }else{
    const rows=(log.versions||[]).filter(z=>z.revision!=null).map(z=>{
       const active=log.digest===z.digest;
-      return ['R'+z.revision,z.groups,z.digest.slice(0,12),active?efBadge('使用中','online'):s.mode==='site'?efLink('预览回退',()=>efPreview(null,z.version)):'文件快照']
+      return ['R'+z.revision,z.groups,z.digest.slice(0,12),active?efBadge('使用中','online'):s.mode==='site'?(runningRole()?efLink('预览回退',()=>efPreview(null,z.version)):'历史版本'):'文件快照']
    });
    if(rows.length)version.append(efTable(['版本','组数','配置摘要','操作'],rows));
    else version.append(efEl('panel',efNote('尚无版本，部署第一份工程后可查看记录。','neutral')));
-   const resume=s.rows.filter(r=>r.resume);
-   const panel=efEl('panel',efKV('已授权重启恢复',resume.length+' / '+s.rows.length+' 组'));
-   if(s.rows.length){
-     const on=s.rows.filter(r=>r.running);
-     if(on.length){
-        const actions=efEl('buttons',efBtn('停止并撤销自启',()=>efConfirm(on,false),'','stop'),efBtn('管理重启授权',()=>efConfirm(on,true),'','reload'));
-        panel.append(actions)
-     }else panel.append(efBtn('选择全部启动',()=>efConfirm(s.rows,true),'','run'))
-   }
-   version.append(panel)
  }
- if(!h)state.append(efEl('panel',efNote('现场模式会开启本机归档，模拟工作台默认不保存采集帧。','neutral')));
- else{
-   const bytes=h.stored+h.journal;
-   const panel=efEl('panel',efKV('保留目标',a.retentionHours+' 小时'),efKV('已用 / 数据配额',efSize(bytes)+' / '+efSize(a.limit)),efGauge(bytes,a.limit,bytes/a.limit>.85?'warn':''),
-     efKV('入库序号',efNum(h.last)),efKV('已封存 / 当前缓冲',efNum(h.blocks)+' 块 / '+efSize(h.journal)),efKV('封存压缩比',h.stored?efNum(Math.round(h.raw/h.stored*100)/100)+' 倍':'待封块'),
-     efKV('本次未存档',efNum(a.missed)+' 帧'),efKV('云端确认序号',a.mode==='sync'?efNum(h.ack):'未启用'),efKV('最久等待上传',efSpan(a.pending_ms)));
-   panel.append(efKV('累计确认漏存',efNum(h.rejected+h.admission_rejected+h.storage_errors)+' 帧'),efKV('最近记录时间',efDate(h.last_loss_ms,true)),
-     efKV('异常退出次数',efNum(h.interruptions)),efKV('最近一次恢复',efDate(h.last_interruption_ms,true)));
-   if(a.capacity){
-      const c=a.capacity;
-      panel.append(efKV('封块速率',c.bytes_per_second==null?'待测':efSize(c.bytes_per_second)+'/秒'),
-         efKV(a.retentionHours+' 小时预计压缩载荷',c.projected_bytes==null?'待测':efSize(c.projected_bytes)),
-         efNote(c.summary+'。'+c.detail+' 仅估算压缩载荷，另需数据库和磁盘余量。采样或点表变更后请按新负载复测。',c.warning?'warn':'neutral'))
-   }
-   if(h.interruptions)panel.append(efNote('异常退出前未提交的帧数未知。漏存累计值只包含已经持久化的记录。'));
-   if(a.flow){
-      const f=a.flow;
-      panel.append(efKV('持久化方式',a.encoding==='packed'?'内存压缩后写入':'顺序日志后封存'),efKV('本次提交 / 已入队 / 已落盘',efNum(f.offered)+' / '+efNum(f.accepted)+' / '+efNum(f.committed)),
-         efKV('队列容量 / 单批上限',efNum(f.capacity)+' / '+efNum(a.batch_frames)+' 帧 · '+a.batch_ms+' ms'),
-         efKV('等待 / 写入中 / 峰值队列',f.queued+' / '+f.writing+' / '+f.peak_queued+' 帧'),
-         efKV('待提交数据 / 配额',efSize(f.resident_bytes)+' / '+efSize(f.byte_budget)),efKV('入队至提交 P95 / P99',efMs(f.commit_lag_p95_us)+' / '+efMs(f.commit_lag_p99_us)),
-         efKV('拒收 / 事务未存档',f.rejected+' / '+f.failed+' 帧'),efKV('已到期清理',efNum(h.expired)+' 帧'));
-      if(f.rejected)panel.append(efNote('队列满 '+f.queue_full+'，超出字节预算 '+f.byte_limit+'，记录过大 '+f.too_large+'，写入线程关闭 '+f.closed+'。缩小采集组或降低负载。','ef-error'))
-   }
-   if(a.writeIssue||a.syncIssue)panel.append(efNote(a.writeIssue||a.syncIssue,'ef-error'));
-   const actions=efEl('buttons',efBtn('立即封存',async()=>{await request('flush',{},12000);await efPull(true)},'','disk'));
-   if(s.rows.length)actions.append(efBtn('查看历史',()=>efShowHistory(s.rows[efCurrent]),'','clock'));
-   if(a.mode==='sync')actions.append(efBtn('同步详情',()=>go('storage')));
-   panel.append(actions);state.append(panel)
- }
+ state.append(efEl('panel',efNote('导出当前配置可保存连接、测点和采集规则。回退前会预览差异，确认后生成新版本。历史读数和报警记录保留。','neutral'),
+   efKV('当前版本',s.revision?'R'+s.revision:'尚无配置'),
+   efKV('设备 / 测点',s.assets+' 台 / '+s.points+' 项'),
+   efNote('配置文件不含时序库。完整离线备份请先正常退出服务，再使用随附的备份命令。','neutral'),
+   efEl('buttons',efBtn('查看数据存储',()=>go('storage'),'','disk'),efBtn('离线备份方法',obBackupGuide,'','book'))));
  const nodes=[efEl('two',version,state)];
  if(s.mode!=='bench'){
    const audit=efBlock('操作记录','此机最近 80 次',efBtn('刷新',()=>efPull(true),'','reload'));
    const names={login:'账户登录',denied:'权限拒绝',request:'操作申请',shift_start:'建立计划',shift_resume:'继续计数',shift_end:'结束计划',load:'加载工程',boot:'启动服务',deploy:'部署版本',rollback:'版本回退',start:'只读启动',stop:'停止采集'};
    const rows=(log.audit||[]).map(e=>[e.detail?.command_id?efLink('#'+e.id,()=>efDialog('操作 #'+e.id,efKV('命令编号',e.detail.command_id),efKV('审核账户',e.detail.actor||'本机单用户'),make('pre',JSON.stringify(e,null,2)),efBtn('导出记录',()=>efSave('command-'+e.id+'.json',e)))):String(e.id),efDate(e.time,true),names[e.action]||e.action,e.detail?.actor||'本机',e.detail?.route|| (e.detail?.groups instanceof Array?e.detail.groups.join('、'):e.detail?.revision?'R'+e.detail.revision:e.action==='boot'?'计划恢复 '+e.detail.resuming+' 组':'—'),e.action==='start'?e.detail.persist?'授权自启':'仅本次':e.action==='stop'?'撤销自启':'—',e.digest.slice(0,12)]);
-   audit.append(efTable(['记录','时间','操作','账户','范围','重启权限','配置摘要'],rows));nodes.push(audit)
+   audit.id='obAudit';audit.append(efTable(['记录','时间','操作','账户','范围','重启权限','配置摘要'],rows));nodes.push(audit)
  }
- $('efContent').replaceChildren(...nodes)
+ $('efContent').replaceChildren(...nodes);
+ if(obJumpLog){obJumpLog=false;$('obAudit')?.scrollIntoView({block:'start'})}
 }
 async function efUaBrowser(source,node='i=85',stack=[],onPick=null){
  const list=efEl('ua-tree'),details=efKV('只读浏览',source.endpoint+source.path);
@@ -873,7 +843,7 @@ async function efPreview(config,restore,valid=()=>true,exportOnly=false){
    confirm.disabled=true;
    try{
      await request('project/deploy',{...payload,digest:out.digest,session:out.session,previous:out.previous,confirmed:true},30000);
-     efDialog('正在切换现场工程',efNote('正在重新载入测点和归档，切换完成后返回接入总览。','neutral'));
+     efDialog('正在切换现场工程',efNote('正在重新载入测点和归档，切换完成后返回设备管理。','neutral'));
      for(let i=0;i<50;i++){
        await new Promise(resolve=>setTimeout(resolve,300));
        try{const next=await request('edge',{},2500);if(next.digest===out.digest&&next.session!==out.session){
@@ -898,7 +868,7 @@ async function efPreview(config,restore,valid=()=>true,exportOnly=false){
           efTable(['采集组','端点','周期'],v.rows.filter(r=>r.running).map(r=>[r.name,r.endpoint,r.period_ms+' ms'])),efEl('dialog-actions',efBtn('返回预览',()=>efPreview(config,restore)),next))
     },'','stop'))
  }
- nodes.push(actions);efDialog(exportOnly?'设备工程预览':restore?'预览版本回退':'工程校验与差异',...nodes)
+ nodes.push(actions);efDialog(exportOnly?'设备配置预览':restore?'预览版本回退':'工程校验与差异',...nodes)
 }
 
 function efUnits(rows){

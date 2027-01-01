@@ -80,7 +80,7 @@ async function reload5(){
  const choices=channels.map(c=>[c.device.name,c.channel]);
  options5($('alarmDevice'),[[channels[0].device.group_id?'全部采集组':'全部设备','all'],...choices],$('alarmDevice').value||'all');
  options5($('ruleDevice'),choices,selected5);
- $('allBench').hidden=!channels[0].device.bench;
+ $('allBench').hidden=true;
  write('libTitle',channels[0].device.bench?'快速接入':'现场设备');
  write('catalogNote',channels[0].device.bench?'本机测试台　·　各设备独立采集。未连接现场设备。':'已加载固定读取范围。切换设备不会停止其他通道。');
  showChannels()
@@ -107,7 +107,7 @@ function series5(el,history,index,period){
 function pointList(el,x,values){
  $(el).replaceChildren(gridTable(['测点','读数','有效性'],x.points.map((p,i)=>[p.name,number5(values?.[i],p),make('span',values?.[i]!=null?'有效':'无数据',values?.[i]!=null?'q0':'q2')])))
 }
-function view5(storage){
+function view5(){
  const count=boards.filter(b=>b.running).length,b=boards[selected5],x=channels[selected5].device;
  $('allBench').disabled=count===boards.length;write('allBench',count===boards.length?'本机产线已启动':'启动本机产线');
  write('watchTick','最后同步　'+stamp(Date.now()));
@@ -116,7 +116,6 @@ function view5(storage){
  write('efWatchGroup',x.group_id?'采集组状态':'设备状态');
  $('watchFilter').options[0].textContent=x.group_id?'全部采集组':'全部设备';
  stats5('watchStats',[['采集设备',assets.active+' / '+assets.total],['全部组正常',assets.good,'q0'],['有效测点',boards.reduce((n,r)=>n+(sample5(r)?.values.filter(Number.isFinite).length||0),0)],['持续报警',boards.reduce((n,r)=>n+r.alerts,0),'q3']]);
- if(page7==='storage')return storage9(storage);
  if(page7==='quality')return quality8();
  if(page7==='signals')return list7();
  const filter=$('watchFilter').value;
@@ -136,11 +135,11 @@ function view5(storage){
  write('traceVal',number5(current5(b,signal5),x.points[signal5]));
  series5($('trace5'),(b.history||[]).slice(-60),signal5,x.period_ms);
  pointList('watchValues',x,sample5(b)?.values);
- write('watchHint',!b.running?'采集未启动。可在设备联调中核对后开始。':!good5(b)?'当前无有效响应，已隐藏实时值。曲线仅保留历史采样。':(b.alerts?'有 '+b.alerts+' 条持续报警。':'所有测点有效。')+'　更新于 '+stamp(b.latest.time))
+ write('watchHint',!b.running?'当前没有新的读数。':!good5(b)?'当前无有效响应，已隐藏实时值。曲线仅保留历史采样。':(b.alerts?'有 '+b.alerts+' 条持续报警。':'所有测点有效。')+'　更新于 '+stamp(b.latest.time))
 }
 $('traceSelect').onchange=e=>{signal5=+e.target.value;view5()};
 $('watchFilter').onchange=view5;
-$('watchLive').onclick=()=>channels[selected5]?.device.group_id?efNavigate(boards[selected5],'diagnose',signal5):selectChannel(selected5,false);
+$('watchLive').onclick=()=>obOpenPoints(channels[selected5]?.device.asset_id||'ch-'+selected5);
 function openAlarms(id){$('alarmDevice').value=String(id);$('eventState').value='all';focusEvent='';go('archive')}
 $('watchIncident').onclick=()=>openAlarms(selected5);
 $('watchTwin').onclick=()=>locate5(selected5);
@@ -168,7 +167,7 @@ function empty11(name,detail,verified=false){
 }
 function clearState11(){
  const {active,good:normal,total}=efUnits(boards);
- return empty11(active?'暂无未结报警':'等待设备开始采集',active?normal===total?'全部 '+normal+' 台设备采集正常。':normal+' / '+total+' 台采集正常，其余设备状态需单独核实。':'启动采集后可查看持续报警和恢复记录。',normal>0&&normal===total)
+ return empty11(active?'暂无未结报警':'暂无实时状态',active?normal===total?'全部 '+normal+' 台设备读数正常。':normal+' / '+total+' 台读数正常，其余设备状态需单独核实。':'尚未收到运行信号，暂时无法判断是否存在报警。',normal>0&&normal===total)
 }
 function events5(){
  records=boards.flatMap(b=>b.incidents.map(e=>({...e,channel:b.channel,name:b.name}))).sort((a,b)=>b.time-a.time);
@@ -203,16 +202,19 @@ function events5(){
  }
  if(e.owner)detail.append(make('p','接手人　'+e.owner));
  const source=boards[e.channel];
- if(!e.retired&&!e.restored&&e.kind!=='超过上限')detail.append(make('p',source.verifiedFrames?'已连续收到 '+source.verifiedFrames+' 次有效读数，满 3 次后确认恢复。':'等待设备连续返回 3 次有效读数。','verify10'));
- if(e.restored&&!e.closed&&source.state!=='online')detail.append(make('p','这台设备的读数尚未完全恢复，暂不能关闭。','verify10'));
+ const trendPoint=obEventPoint(e,channels[e.channel]?.device);
+ $('eventLive').hidden=!source||trendPoint===null;
+ if(trendPoint!==null)$('eventLive').textContent=e.kind==='通信中断'?'查看事发时段趋势':'查看触发测点趋势';
+ if(source&&!e.retired&&!e.restored&&e.kind!=='超过上限')detail.append(make('p',source.verifiedFrames?'已连续收到 '+source.verifiedFrames+' 次有效读数，满 3 次后确认恢复。':'等待设备连续返回 3 次有效读数。','verify10'));
+ if(e.restored&&!e.closed&&source?.state!=='online')detail.append(make('p','这台设备的读数尚未完全恢复，暂不能关闭。','verify10'));
  if(e.note)detail.append(make('p','处置记录　'+e.note));
  if(e.sample){
    detail.append(make('h3','触发快照 · 第 '+e.sample.seq+' 帧'));
-   const x=channels[e.channel].device;
-   detail.append(gridTable(['测点','触发时读数'],(e.origin?.tags||x.points).map((p,i)=>[p.name,number5(e.kind==='通信中断'?null:e.sample.values[i],p)])))
+   const x=channels[e.channel]?.device;
+   detail.append(gridTable(['测点','触发时读数'],(e.origin?.tags||x?.points||[]).map((p,i)=>[p.name,number5(e.kind==='通信中断'?null:e.sample.values[i],p)])))
  }
  if(window.obAccount){$('ackEvent').textContent='由 '+window.obAccount.id+' 接手';$('alarmNote').placeholder='填写关闭时的处置记录'}
- $('ackEvent').disabled=!!e.ack;$('closeEvent').disabled=!!e.closed||(!e.restored&&!e.retired)||!e.ack||source.state!=='online';
+ $('ackEvent').disabled=!!e.ack;$('closeEvent').disabled=!!e.closed||(!e.restored&&!e.retired)||!e.ack||source?.state!=='online';
  $('alarmNote').hidden=!!e.closed;$('alarmNote').placeholder=e.ack?'关闭前填写处置记录':'请填写接手人';
 }
 $('eventState').onchange=$('alarmDevice').onchange=events5;
@@ -224,7 +226,11 @@ async function changeEvent(cmd){
 }
 $('ackEvent').onclick=()=>changeEvent('ack');$('closeEvent').onclick=()=>changeEvent('close');
 $('saveEvents').onclick=()=>save5('events.json',records);
-$('eventLive').onclick=()=>selectChannel(incident().channel,false);
+$('eventLive').onclick=()=>{
+ const e=incident();if(!e||e.retired||e.mapping_changed||!channels[e.channel])return;
+ const point=obEventPoint(e,channels[e.channel].device);
+ if(point!==null)obOpenTrend(e.channel,point,e.time)
+};
 $('alarmLocate').onclick=()=>locate5(incident().channel,incident());
 function setRule(){
  clearTrial10();
@@ -313,10 +319,10 @@ function readBindings(){
  });
  write('bindingCount','已选 '+state.count+' / '+controls.length);
  const names=stationNames.filter((_,i)=>state.conflicts[i]).map(n=>n.slice(3)).join('、');
- write('bindingError',repeated?names+'选择了同一采集组，请重新选择。':'');
+ write('bindingError',repeated?names+'选择了相同的信号组，请重新选择。':'');
  $('bindingError').hidden=!repeated;
  $('bindingNote').hidden=repeated;
- write('bindingNote',state.changed?'尚未保存。刷新页面会丢失更改。':'映射按工程保存在此浏览器中。');
+ write('bindingNote',state.changed?'尚未保存。刷新页面会丢失更改。':'各产线的工位绑定保存在此浏览器中。');
  $('resetBinds').disabled=!state.changed;
  $('bindOK').disabled=repeated;
  return repeated?null:values
@@ -337,7 +343,7 @@ function editBindings(id){
    const data=make('div',null,'binding-pick'),caption=make('div',null,'binding-caption');
    const detail=make('span',null,'binding-detail');detail.id='binding-detail-'+i;
    el.setAttribute('aria-describedby',detail.id);
-   caption.append(make('span','采集组'),detail);
+   caption.append(make('span','信号组'),detail);
    options5(el,choices,id!=null&&i===target5?id:values[i]);
    el.onchange=readBindings;
    data.append(caption,el);cell.append(top,figure,data);return cell
@@ -400,16 +406,19 @@ function twin5(){
  }
  scene?.update(data,moment5==null);
  const s=data[target5];
- write('stageName',stationNames[target5]);$('stageText').replaceChildren(make('h3',s.x?.name||'未绑定设备'),make('p',s.row?s.label+(s.row.running&&s.row.latest?.epoch===s.row.generation?'　更新于 '+stamp(s.row.latest.time):''):''));
+ write('stageName',stationNames[target5]);$('stageText').replaceChildren(make('h3',s.x?.name||'暂无工位信号'),make('p',s.row?s.label+(s.row.running&&s.row.latest?.epoch===s.row.generation?'　更新于 '+stamp(s.row.latest.time):''):''));
  if(s.x)pointList('stagePoints',s.x,s.row?.values);else $('stagePoints').replaceChildren();
- write('stageHint',moment5!=null?'当前显示历史快照，记录间断处不补值。':!s.x?'请绑定当前工位的数据源。':s.b.pending?'有 '+s.b.pending+' 条未关闭事件。':'当前信号来自设备采集，工位布置与动作仅作示意。');
+ write('stageHint',moment5!=null?'当前显示历史快照，记录间断处不补值。':!s.x?'关联运行信号后，可在这里查看数值、趋势和报警。':s.b.pending?'有 '+s.b.pending+' 条未关闭事件。':'工位数值来自运行信号，布局与机械动作仅作示意。');
+ $('stageBindSignal').parentElement.hidden=!!s.x;
+ $('stageActions').hidden=!s.x;
  for(const id of ['stageWatch','stageEvents','stageDevice'])$(id).disabled=!s.x;
 }
 for(const root of ['tags','stationBar'])$(root).replaceChildren(...stationNames.map((n,i)=>action(n,()=>{target5=i;twin5()})));
 $('focusTwin').onclick=()=>scene?.reset(target5);
+$('stageBindSignal').onclick=()=>go('mapping');
 $('stageWatch').onclick=()=>{selected5=stages[target5];signal5=0;go('watch')};
 $('stageEvents').onclick=()=>openAlarms(stages[target5]);
-$('stageDevice').onclick=()=>selectChannel(stages[target5],false);
+$('stageDevice').onclick=()=>obOpenTrend(stages[target5],0,moment5);
 $('twinLive').onclick=()=>go('twin');
 $('scrub').oninput=e=>{cleanTime();moment5=history5[+e.target.value];twin5()};
 $('playTwin').onclick=()=>{
@@ -429,7 +438,6 @@ async function sync5(){
  try{
    if(!channels.length)await reload5();
    const data=await request('plant',{production:page7==='production',review:page7==='quality',history:view==='twin'?stages:page7==='watch'||page7==='trend'?[selected5]:[],incidents:view==='alarms'});
-   const storage=page7==='storage'?await request('storage',{}):null;
    if(active!==view||token!==task5)return;
    if(efBackend.digest&&(data.digest!==efBackend.digest||data.session!==efBackend.session)){location.reload();return}
    if(data.rows.length!==channels.length){await reload5();return sync5()}
@@ -437,8 +445,8 @@ async function sync5(){
    boards.forEach(b=>Object.assign(channels[b.channel],{generation:b.generation,running:b.running,state:b.state}));
    $('plantLost').hidden=true;
    if(view==='alarms')alarmStorage10();
-   write('origin',efBackend.demo?'本机协议演示':channels[0].device.bench?'本机模拟产线':'现场配置');
-   if(view==='watch')view5(storage);else if(page7==='rules'){rules7();if(ruleInitial7){setRule();ruleInitial7=false}}else if(view==='alarms')events5();else if(page7!=='mapping'){twin5();scene5()}
+   write('origin',efBackend.demo||channels[0].device.bench?'本机模拟':'现场工作区');
+   if(view==='watch')view5();else if(page7==='rules'){rules7();if(ruleInitial7){setRule();ruleInitial7=false}}else if(view==='alarms')events5();else if(page7!=='mapping'){twin5();scene5()}
  }catch(e){if(token===task5&&active===view){console.error(e);$('plantLost').hidden=false;scene?.update([],false)}}
  finally{if(polling5===token)polling5=0}
 }
@@ -517,7 +525,7 @@ async function verify9(first){
    const a=await request('verify-block',{first},6500);
    if(!a.match)throw Error('未能核对接收端数据');
    checked9.set(first,a.sha256);if(checked9.size>24)checked9.delete(checked9.keys().next().value);
-   lastBlocks9='';sync5();toast('已从接收端读回，压缩数据逐字节一致')
+   lastBlocks9='';if(page7==='storage')efPull(true);toast('已从接收端读回，压缩数据逐字节一致')
  }catch(e){toast(e.message)}
 }
 async function export9(first){
@@ -530,23 +538,23 @@ $('seal9').onclick=async()=>{
  try{
    const result=await request('flush',{},6000);
    if(!result.ok)throw Error('未启用归档');
-   toast('已封存本机数据，等待接收端确认')
+   toast(obArchiveStatus?.mode==='sync'?'已封存本机数据，等待接收端确认':'已封存到本机')
  }catch(e){toast(e.message)}
- finally{busy9=false;sync5()}
+ finally{busy9=false;if(page7==='storage')efPull(true)}
 };
 function storage9(v){
  $('storageNone9').hidden=!!v.enabled;$('storageOn9').hidden=!v.enabled;
- if(!v.enabled){$('watchStats').replaceChildren();return}
+ if(!v.enabled){$('obStoreStats').replaceChildren();return}
  const c=v.cursor,bytes=c.stored+c.journal,percent=bytes*100/v.limit,local=v.mode==='local';
  const loss=v.missed>0||v.writeIssue;
- stats5('watchStats',[['本机保留记录',num9(c.last-c.expired)],['已封块压缩比',ratio9(c.raw,c.stored)],local?['已封存',num9(c.blocks)+' 块']:['等待上传',num9(c.pending)+' 块',c.pending?'q2':''],local?['本次未归档',num9(v.missed)+' 条',v.missed?'q3':'q0']:['云端确认至',c.ack?'#'+num9(c.ack):'—','q0']]);
+ stats5('obStoreStats',[['本机保留记录',num9(c.last-c.expired)],['已封块压缩比',ratio9(c.raw,c.stored)],local?['已封存',num9(c.blocks)+' 块']:['等待上传',num9(c.pending)+' 块',c.pending?'q2':''],local?['本次未归档',num9(v.missed)+' 条',v.missed?'q3':'q0']:['云端确认至',c.ack?'#'+num9(c.ack):'—','q0']]);
  write('edgeName9',c.edge);write('disk9',size9(bytes)+' / '+size9(v.limit));
  $('used9').style.width=Math.min(100,percent)+'%';
  $('used9').style.background=percent>=80?'#bb4b24':'#2a7b6c';
  write('keep9',local?'封存后保留 '+v.retentionHours+' 小时 · 仅本机':'确认后保留 '+v.retentionHours+' 小时 · 未确认块保留至补传');
  write('size9',size9(c.raw)+' → '+size9(c.stored));
  write('saving9',c.stored?'已封块节省 '+((1-c.stored/c.raw)*100).toFixed(1)+'%':'等待第一块数据');
- write('pending9','待封存 '+num9(c.last-c.sealed)+' 条 · 每 '+v.seconds+' 秒或 256 KiB 封块');
+ write('pending9',v.encoding==='packed'?'按批在内存中压缩，再写入本机':'待封存 '+num9(c.last-c.sealed)+' 帧 · 最长 '+v.seconds+' 秒');
  write('codec9','zlib / '+v.level+' 级 · 无损');
  write('recv9',local?'本机留存':'127.0.0.1:'+v.port);
  write('cloudHint9',local?'没有建立云端连接':'按序补传 · 事务提交后确认');
@@ -568,5 +576,5 @@ function storage9(v){
    const state=make('span',local?'本机已存':b.confirmed?'已确认':'待上传',local||b.confirmed?'q0':'q2');state.title=local?'仅在本机留存':b.confirmed?dt5(b.confirmed):'尚未获得接收端落库确认';
    return [time,b.first+' – '+b.last,b.last-b.first+1,size9(b.raw),size9(b.bytes),ratio9(b.raw,b.bytes),(b.compress_us/1000).toFixed(2)+' ms',state,act]
  });
- $('blocks9').replaceChildren(list.length?gridTable(['封块时间','记录序号','条数','原始','压缩后','压缩比','压缩耗时','接收状态','操作'],list):make('p','启动本机产线后，首批数据会先写入日志。可点击「立即封块」提前上传。','hint5'))
+ $('blocks9').replaceChildren(list.length?gridTable(['封块时间','记录序号','条数','原始','压缩后','压缩比','压缩耗时','接收状态','操作'],list):make('p','暂无已封存的数据块。提交的日志记录也可直接查询。','hint5'))
 }

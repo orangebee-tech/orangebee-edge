@@ -278,7 +278,12 @@ impl Log {
             self.dirty = true;
             self.seq += 1;
             self.changed.insert(self.seq);
-            self.items.push_front(json!({"id":self.seq,"kind":kind,"time":now(),"detail":detail,"sample":sample,"origin":self.context,"ack":null,"closed":null,"restored":null}))
+            let mut event = json!({"id":self.seq,"kind":kind,"time":now(),"detail":detail,"sample":sample,"origin":self.context,"ack":null,"closed":null,"restored":null});
+            // A cleared incident must still resolve to its original rule and point.
+            if kind == "超过上限" {
+                event["rule"] = self.rule.clone();
+            }
+            self.items.push_front(event)
         }
     }
     pub fn observe(&mut self, d: &Device, status: &str, error: &str, sample: &Value) {
@@ -494,6 +499,11 @@ mod tests {
             );
         }
         assert!(log.items.iter().all(|e| e["restored"].is_number()));
+        log.command(&d, &json!({"action":"rule","point":1,"high":50,"clear":48}))
+            .unwrap();
+        assert_eq!(log.items[1]["rule"]["point"], 0);
+        assert_eq!(log.items[1]["rule"]["high"], 60.0);
+        assert!(log.items[0].get("rule").is_none());
     }
     #[test]
     fn repeated_reads_partial_and_new_generation_do_not_clear() {

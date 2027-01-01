@@ -374,7 +374,10 @@ if(live){
  const back=button('实时概览',goHome,'obBackHome');back.prepend(icon('grid'));el('Env').after(back);
 }
 if(live)window.addEventListener('ob-screen',e=>{
- if(e.detail==='assistant'){refresh();overview.refresh()}
+ if(e.detail==='assistant'){
+   refresh();overview.refresh();
+   if(window.obOpenModelOnEntry){window.obOpenModelOnEntry=false;connect()}
+ }
  else{menu(false);el('Key').value=''}
 });
 suggestions();refresh();

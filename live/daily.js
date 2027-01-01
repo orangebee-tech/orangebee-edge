@@ -41,7 +41,7 @@ function obAssess(s,devices){
  else if(stats.cursor?.recovered_unclean)process=['上次异常退出','请核对停机期间的记录。','warn'];
  else if(stats.syncIssue)process=['上传中断','请检查网络和接收端。','warn'];
  else if(affected)process=[affected+' 台设备读数异常',valid+' / '+items.length+' 项有可用读数','bad'];
- else if(!active)process=['尚未采集',pending?'已停止接收，等待上次读取结束。':'启动采集后查看设备状态。','idle'];
+ else if(!active)process=['尚未采集',pending?'已停止接收，等待上次读取结束。':'当前没有新的读数。','idle'];
  else if(risk)process=['存储空间需检查','当前空间可能无法保留所需时长。','warn'];
  else if(stopped)process=['部分设备未采集',ok+' / '+all.length+' 台读数完整','warn'];
  else if(byKind.waiting||watch<2||missingHistory)process=['正在确认状态',valid+' / '+items.length+' 项已收到读数','idle'];
@@ -81,13 +81,18 @@ function obSampleSite(s){
  return !!s&&(s.demo||s.mode==='bench')
 }
 function obDayHeader(s,model){
- const area=$('efActions');
+ const area=obCurrent?.shell.isConnected?obCurrent.actions:$('efActions');
  const part=s.rows.filter(r=>!r.running);
  const key=[page7,s.mode,s.fault,s.rows.length,part.length,s.rows.map(r=>r.generation).join('.')].join('-');
  if(area.dataset.draw===key&&area.childElementCount)return;
  area.dataset.draw=key;area.replaceChildren();
  if(!s.rows.length)return;
+ if(page7!=='edge'){
+   if(page7==='signals'&&s.project_id)area.append(efBtn('核对记录',()=>obHistory(),'','book'));
+   return
+ }
  const control=(start,range)=>efConfirm(range,start);
+ if(!s.rows.every(r=>obCanOperate(s,r)))return;
  if(s.mode==='bench'){
    if(part.length)area.append(efBtn('启动模拟采集',()=>$('allBench').click(),'primary','run'))
  }else{
@@ -96,7 +101,6 @@ function obDayHeader(s,model){
  }
  if(s.demo&&s.fault)area.append(efBtn('恢复模拟设备',async()=>{await request('project/lab',{...efSigned(),action:'restore'});obRecovering=Date.now()+35000;await efPull(true)},'primary','reload'));
  else if(s.demo&&page7==='edge'&&model.active)area.append(efBtn('模拟故障',obSimulation,'','bolt'));
- if(page7==='signals'&&s.project_id)area.append(efBtn('核对记录',()=>obHistory(),'','book'));
 }
 function obSummary(m){
  const resolve=()=>{
@@ -104,7 +108,7 @@ function obSummary(m){
    if(m.affected)return obOpenPoints('','issue');
 
    if(m.gaps||m.recentBad||m.process[2]==='good')return obBasis();
-   if(page7!=='edge')return go('edge');
+   if(page7!=='edge')return obBasis();
    if(m.active)return go('watch')
  };
  const render=(icon,tag,data,link,fn)=>{
@@ -139,10 +143,10 @@ const obPriority=item=>({issue:0,mismatch:1,waiting:2,unchecked:3,matched:4,off:
 function obFleet(rows){
  return efTable(['设备','采集状态','可用读数','数据核对','最近更新','操作'],rows.map(a=>{
    const stopped=a.rows.filter(r=>!r.running),start=!!stopped.length;
-   const buttons=obNode('links',obAction('查看读数',()=>obOpenPoints(a.id),'read-'+a.id));
-   if(efData.mode!=='bench')buttons.append(obAction(start?'启动':'停止',()=>efConfirm(start?stopped:a.rows,start),'start-'+a.id));
-   else buttons.append(obAction('查看设备',()=>selectChannel(a.rows[0].channel,false),'open-'+a.id));
-   return [make('b',a.name),obDeviceFlag(a),a.count+' / '+a.points.length,obDeviceCheck(a),obText(obTime(a.last),'time'),buttons]
+   const buttons=obNode('links',obAction('配置与调试',()=>efNavigate(a.rows[0],'device'),'detail-'+a.id),obAction('读数',()=>obOpenPoints(a.id),'read-'+a.id));
+   if(efData.mode!=='bench'&&a.rows.every(r=>obCanOperate(efData,r)))buttons.append(obAction(start?'启动':'停止',()=>efConfirm(start?stopped:a.rows,start),'start-'+a.id));
+   else if(efData.mode==='bench')buttons.append(obAction('联调',()=>selectChannel(a.rows[0].channel,false),'open-'+a.id));
+   return [obAction(a.name,()=>efNavigate(a.rows[0],'device'),'asset-'+a.id),obDeviceFlag(a),a.count+' / '+a.points.length,obDeviceCheck(a),obText(obTime(a.last),'time'),buttons]
  }),'ob-grid')
 }
 function obWall(rows){
@@ -157,10 +161,9 @@ function obWall(rows){
 function obPointRows(rows){
  return efTable(['设备','数据项','当前读数','核对情况','更新时间','操作'],rows.map(item=>{
    const {r,i,p,asset,valid,proof,kind}=item,key=r.channel+'-'+i;
-   const trend=obAction('趋势',()=>{selected5=r.channel;signal5=i;go('trend')},'trend-'+key);
+   const trend=obAction('趋势',()=>obOpenTrend(r.channel,i),'trend-'+key);
    const check=valid&&r.has_points?obAction(proof?'复核':'核对',()=>obCompare(item),'check-'+key):
-     kind==='issue'?obAction('检查',()=>efNavigate(r,'diagnose',i),'fix-'+key):
-     kind==='off'&&efData.mode!=='bench'?obAction('启动',()=>efConfirm(efData.rows.filter(row=>!row.running&&(r.asset_id?row.asset_id===r.asset_id:row.channel===r.channel)),true),'start-'+key):null;
+     null;
    const status=proof?obAction(item.label,()=>obProof(item),'proof-'+key):obText(item.label);
    const flag=obNode('flag '+obTone(item),['matched','mismatch','issue'].includes(kind)?obText('','dot'):null,status);
    return [obText(asset,'asset'),p.name,obText(obValue(item),valid?'value':'muted'),flag,obText(obTime(item.at),'time'),obNode('links',check,trend)]
@@ -211,7 +214,9 @@ function obShow(s,force=false){
  obDayHeader(s,m);
  if(!m.items.length){
    obCurrent=null;
-   box.replaceChildren(efEmpty('还没有设备','添加设备后，就可以查看采集状态并核对读数。',efBtn('添加设备',()=>efAdd(),'primary','plus')));return
+   if(box.querySelector('[data-empty-page="'+page7+'"]'))return;
+   const state=page7==='edge'?obFirstDevice():emptyState7(page7);
+   state.dataset.emptyPage=page7;box.replaceChildren(state);return
  }
  const points=page7==='signals';
  if(!obCurrent||!obCurrent.shell.isConnected){
@@ -233,10 +238,13 @@ function obShow(s,force=false){
      tools.append(obNode('search',efIcon('search',16),search))
    }
    if(page7==='watch'){
-     for(const [id,title] of details7.watch)tools.append(efBtn(title,()=>go(id),'ef-link',id==='quality'?'clock':'cloud'))
+     for(const [id,title] of details7.watch)tools.append(efBtn(title,()=>go(id),'ef-link','clock'))
    }
+   const actions=obNode('table-actions');
+   actions.dataset.draw=$('efActions').dataset.draw||'';
+   actions.append(...$('efActions').children);tools.append(actions);
    const foot=obNode('foot',info);
-   box.replaceChildren(header,shell,foot);obCurrent={header,shell,filters,results,info,model:m}
+   box.replaceChildren(header,shell,foot);obCurrent={header,shell,filters,results,info,actions,model:m}
  }
  const key=JSON.stringify([m.process,m.proof]);
  if(force||obCurrent.last!==key){obCurrent.header.replaceChildren(obSummary(m));obCurrent.last=key}
@@ -333,5 +341,5 @@ function obChooseSource(){
  const note=efData.demo?'这是本机模拟环境。外部设备只能预览，实际接入请使用现场工作区。':
   efData.mode==='site'?'确认后才会启动只读采集，不会向设备写入数据。':'这里可以检查和导出配置。实际接入请使用现场工作区。';
  $('efContent').replaceChildren(obNode('onboard',obProtocolStart(),make('h2','其他添加方式'),obNode('ways',...choices),
-   obNode('smallprint',efIcon('info'),obText(note)),obNode('resources',efLink('下载表格模板',efGetTemplate),efLink('查看设备模板',()=>go('library')),efLink('自定义通信格式',()=>go('forge')))))
+   obNode('smallprint',efIcon('info'),obText(note)),obNode('resources',efLink('协议市场',()=>go('market')),efLink('下载表格模板',efGetTemplate),efLink('查看设备模板',()=>go('library')),efLink('自定义通信格式',()=>go('forge')))))
 }

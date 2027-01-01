@@ -86,6 +86,7 @@ function startEditor6(){
    options5($('parent6'),[['自由放置',0],...doc.objects.filter(t=>!A.descendant(doc,t,p.id)).map(t=>['#'+t.id+' '+t.n,t.id])],p.parent);
    options5($('side6'),Object.entries(A.sides).filter(([k])=>k!=='free').map(([k,v])=>[v,k]),p.side==='free'?'top':p.side);
    $('side6').disabled=!p.parent;
+   $('bind6').hidden=!channels.length&&!p.bind;
    write('bind6',p.bind?'已绑定':'绑定数据')
  }
  $('parent6').onchange=()=>{
@@ -163,7 +164,14 @@ function startEditor6(){
  $('reject6').onclick=()=>{pending=null;refresh();view.fit();say('已取消本次修改。','source6')};
  $('bind6').onclick=async()=>{
    const p=current();if(!p||!guard())return;
-   try{await reload5()}catch{return toast('设备目录暂不可用')}
+   try{await reload5()}catch{return toast('暂时无法读取测点列表')}
+   for(const id of ['device6','point6','saveBind6'])$(id).hidden=!channels.length;
+   $('unbind6').hidden=!p.bind;
+   if(!channels.length){
+     write('bindName6',p.n+' · 暂无实时信号，仍可修改装配。');
+     if(p.bind)$('bindDialog6').showModal();else toast('暂时没有可用的实时信号');
+     return
+   }
    write('bindName6',p.n+' · 仅显示数据，不下发控制');
    options5($('device6'),channels.map(c=>[c.device.name,c.channel]),Math.max(0,channels.findIndex(c=>c.device.name===p.bind?.device)));
    $('device6').onchange=()=>{
@@ -183,7 +191,7 @@ function startEditor6(){
      if(at!==serial||!preview)return;
      box.replaceChildren();
      const p=current();if(p)box.append(make('h3',p.n),make('p',p.bind?p.bind.device+' / '+p.bind.point:'此零件未绑定测点。'));
-     if(!list.length)box.append(make('p','返回编辑，选择零件后点击「绑定数据」。'));
+     if(!list.length)box.append(make('p',channels.length?'返回编辑，选择零件后点击「绑定数据」。':'当前是静态预览，可旋转、缩放和查看装配布局。'));
      for(const o of list){
        const b=rows.find(r=>r.name===o.bind.device),c=channels[b?.channel]?.device;
        const index=c?.points.findIndex(r=>r.name===o.bind.point)??-1;

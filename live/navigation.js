@@ -1,10 +1,11 @@
 // A route belongs to one fixed tab. Tools are content, never extra tabs.
 // Keep tab selectors separate from the offline editor's [data-tab] controls.
 const groups7=[
- ['library','设备接入',[['edge','接入总览'],['onboard','添加设备'],['market','协议市场'],['engineering','设备工程']]],
+ ['library','设备接入',[['edge','设备管理'],['market','协议市场']]],
  ['watch','实时监控',[['watch','设备状态'],['signals','实时读数'],['trend','趋势分析'],['production','生产看板']]],
  ['alarms','报警管理',[['alarms','当前报警'],['archive','历史记录'],['rules','报警规则']]],
- ['twin','数字孪生',[['twin','产线总览'],['assembly','装配设计'],['mapping','工位绑定'],['replay','历史回放']]]
+ ['twin','数字孪生',[['twin','产线总览'],['assembly','装配设计'],['mapping','工位绑定'],['replay','历史回放']]],
+ ['settings','系统设置',[['storage','数据存储'],['versions','备份与恢复'],['preferences','工作台设置']]]
 ];
 const engineering7=[
  ['设备与测点','asset',[
@@ -13,11 +14,10 @@ const engineering7=[
    ['tags','测点清单','核对地址、单位和读数'],
    ['strategy','采集策略','核对读取范围和采样周期']
  ]],
- ['诊断与部署','cable',[
+ ['检查与复核','cable',[
    ['inspect','接入详情','查看采集情况和数据流向'],
    ['diagnose','联调诊断','定位异常，检查原始读数'],
-   ['audit','复核记录','查看本次离线点表的复核结果'],
-   ['versions','部署运维','管理工程版本、备份和回退']
+   ['audit','复核记录','查看本次离线点表的复核结果']
  ]],
  ['离线设计与模拟','edit',[
    ['studio','接入方案','编辑工程草稿和数据流向'],
@@ -27,36 +27,48 @@ const engineering7=[
  ]]
 ];
 const details7={
- engineering:engineering7.flatMap(([, ,tools])=>tools),
- onboard:[['library','设备模板'],['live','设备联调'],['forge','协议工坊']],
- watch:[['quality','采集复盘'],['storage','边云同步']]
+ edge:[['onboard','添加设备'],['device','设备详情'],['engineering','配置工具'],
+   ['library','设备模板'],['live','设备联调'],['forge','协议工坊'],...engineering7.flatMap(([, ,tools])=>tools)],
+ watch:[['quality','采集复盘']]
 };
 const routes7=new Map();
 for(const [group,,tabs] of groups7)for(const [tab,title] of tabs){
  routes7.set(tab,{group,tab,title});
  for(const [id,label] of details7[tab]||[])routes7.set(id,{group,tab,title:label})
 }
-const base7=id=>efPages.includes(id)?'fieldCenter':['production','storage','quality','trend','rules','archive','mapping','replay'].includes(id)?routes7.get(id).group:id;
-const needsDevices7=id=>!efPages.includes(id)&&!['market','engineering','studio','forge','map','channel','audit','monitor'].includes(id);
+const base7=id=>efPages.includes(id)?'fieldCenter':['production','quality','rules','archive','mapping','replay'].includes(id)?routes7.get(id).group:id;
+const needsDevices7=id=>id==='trend'||id==='device'||(!efPages.includes(id)&&!['storage','preferences','market','engineering','studio','forge','map','channel','audit','monitor','assembly'].includes(id));
 const nav7=$('tabs7'),panel7=$('panel7'),back7=$('return7');
 let ruleInitial7=false,page7='',section7='';
+// Each module describes its own evidence. Only device management starts onboarding.
 const emptyCopy7={
- trend:'接入设备并启动采集后，就可以查看读数变化。',
- production:'接入设备并配置下线计数后，就可以查看生产进度。',
- rules:'先接入设备，再选择要设置报警规则的测点。',
- alarms:'还没有设备，暂时无法判断报警状态。',
- archive:'接入设备后产生的报警会保存在这里。',
- twin:'接入设备并绑定工位后，就可以查看产线状态。',
- mapping:'先接入设备，再为工位选择数据源。',
- replay:'接入设备并保存采样后，就可以回放历史记录。',
- assembly:'先接入设备，再进行装配设计和数据绑定。',
- library:'还没有已配置的设备。可以先上传协议文件，或选择一种添加方式。',
- live:'请先添加要联调的设备。'
+ watch:['暂无运行数据','收到状态更新后，这里会显示运行情况和中断记录。','bolt'],
+ signals:['暂无实时读数','还没有可显示的测量值。缺失的读数不会填成零。','search'],
+ trend:['暂无可查询的测点','有测点记录后，可以按时间查看趋势、质量和原始值。','clock'],
+ production:['暂无产量记录','当前没有可用于统计的计数信号，无法计算当班产量和进度。','asset'],
+ alarms:['暂无可判断的报警状态','当前没有可监测的信号，无法确认生产是否正常。','info'],
+ archive:['暂无历史事件','发生报警后，这里会按时间保留事件和处置过程。','clock'],
+ rules:['暂无可选测点','有可监测的信号后，可以为它设置触发值和恢复值。','info'],
+ twin:['暂无实时工位状态','当前没有工位信号。产线运行状态与产量均未知。','asset'],
+ mapping:['暂无可绑定信号','工位绑定用于关联模型与运行信号。当前没有可选信号。','stack'],
+ replay:['暂无回放记录','有历史采样后，可在这里回看工位状态变化。','clock'],
+ quality:['暂无采集记录','有采样后，可复核时间间隔与异常时刻。','clock'],
+ library:['暂无设备模板','可以从厂家文件、表格或连接参数开始。','book'],
+ live:['暂无联调对象','可在设备管理中选择要验证的设备。','cable'],
+ device:['暂无设备详情','返回设备管理选择一台设备。','asset']
 };
+function emptyState7(id){
+ const [heading,copy,icon]=emptyCopy7[id]||['暂无记录','暂时没有可显示的数据。','info'];
+ const art=make('div',null,'ob-no-art');art.append(efIcon(icon,28));
+ const content=make('div',null,'ob-no-data');
+ content.append(art,make('h2',heading),make('p',copy));
+ if(id==='twin')content.append(efBtn('打开装配设计',()=>go('assembly'),'','asset'));
+ return content
+}
 function emptyView7(id){
  write('emptyTitle7',routes7.get(id).title);
- write('emptyCopy7',emptyCopy7[id]||'还没有接入设备。添加设备后就可以查看采集记录。');
- write('core','');write('origin','尚未接入')
+ $('emptyCopy7').replaceChildren(emptyState7(id));
+ write('core','');write('origin',efBackend.demo?'本机模拟':'只读')
 }
 function placeDraftTools7(){
  const tools=make('div',null,'ob-draft-tools');
@@ -82,7 +94,7 @@ function openEngineering7(){
    }
    row.append(group)
  }
- root.append(make('h1','设备工程'),row)
+ root.append(make('h1','配置工具'),row)
 }
 function setTabs7(id){
  const {group,tab,title}=routes7.get(id),before=page7;
@@ -101,7 +113,7 @@ function setTabs7(id){
    section7=group
  }
  page7=id;document.body.dataset.page=id;document.body.dataset.module=group;
- for(const n of all('#apps5 button')){
+ for(const n of all('#apps5 button,#obGlobalSettings')){
    const yes=n.dataset.view===group;n.classList.toggle('active',yes);n.setAttribute('aria-pressed',String(yes))
  }
  for(const b of nav7.children){
@@ -141,7 +153,7 @@ nav7.onkeydown=e=>{
 };
 function menu7(){
  if(location.pathname==='/bot')return;
- const id=location.hash.slice(1),target=routes7.has(id)?id:channels.length&&channels[0].device.bench?'watch':'edge';
+ const id=location.hash.slice(1),target=id==='settings'?'storage':routes7.has(id)?id:channels.length&&channels[0].device.bench?'watch':'edge';
  if(id!==target)history.replaceState(null,'','#'+target);
  if(target!==page7)go(target)
 }

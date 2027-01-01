@@ -71,7 +71,12 @@ test('four module labels, destinations and line icons stay in sync',()=>{
  }
  for(const [kind,nav] of [['Bot',assistant],['Live',workbench]]){
    const html=read('../target/OrangeBee-'+kind+'.html');
-   assert.ok(html.includes(nav));assert.equal((nav.match(/class="obNavIcon"/g)||[]).length,4);
+   assert.ok(html.includes(nav));assert.equal((nav.match(/class="obNavIcon"/g)||[]).length,kind==='Bot'?5:4);
+   if(kind==='Bot')assert.ok(nav.includes('href="/#storage"'));
+   else{
+     assert.doesNotMatch(nav,/系统设置/);
+     assert.equal((html.match(/id="obGlobalSettings"/g)||[]).length,1)
+   }
    assert.equal(html.split('function obPointStatus(').length,2);
    assert.equal(html.split('const obValue=').length,2)
  }

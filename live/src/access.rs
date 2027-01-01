@@ -257,6 +257,7 @@ pub fn authorize(app: &App, url: &str, actor: &Actor, v: &mut Value) -> R<()> {
             | "/project/freeze"
             | "/shift"
             | "/export-block"
+            | "/storage-policy"
     ) || url == "/brief" && v["save"] == true
     {
         site.access_event("request", &actor.id, url, v["channel"].as_u64())?;

@@ -5,7 +5,9 @@ AGENTS.md
 CHANGELOG.md
 Cargo.lock
 Cargo.toml
+LEGACY.md
 LICENSE
+README.en.md
 README.md
 RELEASE_NOTES.md
 ROADMAP.md
@@ -49,6 +51,11 @@ design/product/build_review.py
 design/product/demo-chat.js
 design/product/factory.svg
 design/product/review.template.html
+docs/examples/tc03-leak.csv
+docs/images/assembly.png
+docs/images/edge.svg
+docs/images/incident.png
+docs/images/watch.png
 edge.js
 edge.test.js
 example.txt
@@ -76,6 +83,7 @@ live/Start-OrangeBee.cmd
 live/Start-Preview.cmd
 live/Start-View-Alarm.cmd
 live/THREE-LICENSE.txt
+live/TIME-SERIES.md
 live/WRITE-LOAD.md
 live/access.js
 live/app-shell.js
@@ -197,6 +205,7 @@ live/qa/check_sl651.py
 live/qa/check_split.py
 live/qa/check_stop.py
 live/qa/check_sync.py
+live/qa/check_timeline.py
 live/qa/check_windows.py
 live/qa/check_writer.py
 live/qa/compare_profiles.py
@@ -218,6 +227,7 @@ live/qa/requirements.txt
 live/qa/shift_soak.py
 live/qa/sl651.test.cjs
 live/qa/source-files.txt
+live/qa/timeline.test.cjs
 live/reading.js
 live/review.test.cjs
 live/rich-text.js
@@ -275,9 +285,12 @@ live/suite.html
 live/suite.js
 live/sync.test.cjs
 live/three.min.js
+live/timeline.js
 live/verify.py
 live/viewport.js
 live/workbench.css
+live/workspace.css
+live/workspace.js
 live/write_load.py
 main.rs
 mapping.rs

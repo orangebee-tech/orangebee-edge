@@ -3,6 +3,7 @@ node_modules/
 .env*
 *.csv
 !live/examples/registers.csv
+!docs/examples/tc03-leak.csv
 private/
 target/
 *.redb

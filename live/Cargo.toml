@@ -1,6 +1,6 @@
 [package]
 name = "orangebee-live"
-version = "0.10.0-pilot.9.market.2"
+version = "0.10.0-pilot.10"
 edition = "2021"
 license = "Apache-2.0"
 description = "OrangeBee Edge read-only industrial field gateway and local workbench"

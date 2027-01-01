@@ -28,8 +28,10 @@ test('binary byte units on screen match runtime quota',()=>{
  assert.equal(size(1),'1 B');
 });
 test('deployment check and overview keep the route to capacity details',()=>{
- assert.ok(input.includes("efLink('核对配额',()=>go('versions'))"));
- assert.ok(input.includes("efKV('保留目标'"));
- assert.ok(input.includes("c.projected_bytes==null?'待测':efSize(c.projected_bytes)"));
+ const storage=fs.readFileSync(path.join(__dirname,'../workspace.js'),'utf8');
+ for(const name of ['核对配额','查看存储记录','查看数据存储 →'])assert.ok(input.includes("efLink('"+name+"',()=>go('storage'))"));
+ assert.ok(storage.includes("efKV('保留时间'"));
+ assert.ok(storage.includes("v.capacity?.projected_bytes!=null?efSize(v.capacity.projected_bytes):'样本不足'"));
+ assert.ok(!storage.includes('自动保留最近 24 小时'));
  assert.ok(!input.includes('自动保留最近 24 小时'));
 });
